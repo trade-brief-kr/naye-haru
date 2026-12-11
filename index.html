@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>나의 하루 관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&amp;display=swap" rel="stylesheet">
+<style>
+@font-face{
+  font-family:"Nanum DaSiSiJagHae";
+  src:url("./assets/fonts/NanumDaSiSiJagHae.ttf") format("truetype");
+  font-weight:100 900;
+  font-style:normal;
+  font-display:swap;
+}
+</style>
+<style>
+/* VOICE everyday, gentle, no pressure
+   IDEA a pocket index card: one thing at a time, written on a yellow card
+   PICTURE the big yellow "지금 이거 하나" card stack, live; habits grow as sprouts
+   COLOUR indigo band, white ground, sun yellow accent, sprout green for habits only
+   TYPE 나눔손글씨 다시 시작해 display + Gothic A1 text
+   LAYOUT one 560px column with a bottom tab bar, the same on phone and laptop */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11131a);--ink:light-dark(#161a2e,#eef0f7);--mut:light-dark(#5b6078,#a6abbf);--line:light-dark(#e3e5ee,#2b2f3e);--soft:light-dark(#f3f4fa,#1a1d28);--ind:light-dark(#26337a,#9aa6f5);--band:light-dark(#26337a,#1a2052);--sun:#ffd23f;--grow:light-dark(#1f8a5b,#5fd39a);--warn:light-dark(#c8371e,#ff8a73);--sky1:light-dark(#bcd6ff,#1b2259);--sky2:light-dark(#fff4d6,#3a3470);--hill:light-dark(#9fd49a,#28523f);--hill2:light-dark(#7cc07a,#1e4434)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--hand);font-weight:700;letter-spacing:-.01em;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--ind);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="나의 하루 관리">
+<meta name="theme-color" content="#26337a">
+<style>
+.v2{display:grid;gap:12px;overflow-wrap:anywhere}
+.v2 p,.v2 h3{margin:0}
+.v2 h3{font-size:23px}
+.v2 summary{cursor:pointer;font-weight:700;color:var(--ind)}
+.v2 details[open]>summary{margin-bottom:12px}
+.v2-actions{display:flex;flex-wrap:wrap;gap:8px}
+.v2-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.v2 label:not(.record-choice){display:grid;gap:4px;font-size:14px}
+.v2-list{display:grid;gap:8px}
+.v2-item{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:6px}
+.v2-review{border-left:4px solid var(--sun);padding-left:12px;margin-top:12px}
+.v2 audio{width:100%;max-width:100%}
+.v2 dialog,.v2-dialog{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:18px;width:min(92vw,520px);max-height:85dvh;padding:18px;overflow:auto}
+.v2-dialog::backdrop{background:#10132a88}
+.v2-dialog:not([open]){display:none}
+.record-choice{display:flex;align-items:flex-start;gap:8px;cursor:pointer}
+.record-choice input{margin-top:5px;accent-color:var(--ind)}
+.v2 button:disabled{opacity:.55;cursor:default}
+#experiment{scroll-margin-top:16px}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 22px) max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:560px;margin:0 auto}
+.top h1{font-size:clamp(30px,8vw,40px);text-wrap:balance}
+.top p{margin:8px 0 0;color:#d8dcff;font-size:14px}
+</style>
+<header class="top"><div class="wrap greeting">
+  <div><div class="rpg-greeting"><h1 id="hello">오늘은 어때?</h1><img id="rpgSticker" class="rpg-sticker" src="assets/char/front.png" width="44" height="44" alt="" onerror="this.onerror=null;this.src='assets/char/front.png'"></div><p><span id="today"></span> · <span id="lvChip"></span> · <span id="note">불러오는 중…</span></p></div>
+  <img class="character greeting-char" src="assets/char/pose-hello.png" alt="" width="76" height="76">
+</div></header>
+
+<style>
+main{padding:20px max(16px,env(safe-area-inset-right,0px)) calc(110px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.view{max-width:560px;margin:0 auto;display:grid;gap:26px}
+.lab{font-size:14px;font-weight:600;color:var(--mut);margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);font-size:15px}
+.chip[aria-pressed=true]{background:var(--ind);border-color:var(--ind);color:var(--bg)}
+.card{background:var(--soft);border-radius:18px;padding:16px}
+.row{display:flex;gap:10px;align-items:center}
+.sm{font-size:13px;color:var(--mut)}
+.inl{display:flex;gap:8px}
+.inl input{flex:1}
+input[type=text],input[type=date],select,textarea{min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:16px;width:100%}
+textarea{min-height:110px;resize:vertical}
+.btn{min-height:46px;border-radius:12px;border:0;padding:0 16px;background:var(--ind);color:var(--bg);font-weight:700;white-space:nowrap}
+.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.x{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--mut);font-size:22px;border-radius:12px}
+.welcome{background:color-mix(in srgb,var(--sun) 30%,var(--bg));border-radius:18px;padding:16px 8px 16px 18px;display:flex;gap:8px;align-items:flex-start}
+.welcome h3{font-size:22px;margin-bottom:4px}
+.welcome p{margin:0;font-size:15px}
+</style>
+<main>
+<section class="view" id="v-today">
+  <div class="welcome" id="welcome" hidden><img class="character welcome-char" src="assets/char/pose-hello.png" alt="" width="48" height="52"><div style="flex:1"><h3>오랜만이야!</h3><p id="welTxt"></p></div><button class="x" data-act="welclose" aria-label="닫기">×</button></div>
+
+  <div><p class="lab">지금 상태</p><div class="chips" id="stateChips"></div></div>
+  <div><p class="lab">지금 쓸 수 있는 시간</p><div class="chips" id="timeChips"></div></div>
+
+  <style>
+  .stack{position:relative;margin:6px 4px 4px}
+  .stack::before,.stack::after{content:"";position:absolute;inset:0;border-radius:22px;background:#ffe58a;transform:rotate(2.2deg) translate(6px,6px);z-index:0}
+  .stack::after{background:#fff0b8;transform:rotate(-1.6deg) translate(-4px,9px);z-index:-1}
+  .pick{position:relative;z-index:1;background:var(--sun);color:#1d1a08;border-radius:22px;padding:22px 20px 18px;box-shadow:inset 0 -3px 0 #e8b91c}
+  .pick .q{font-size:15px;font-weight:600;margin:0}
+  .pick .proj{display:inline-block;margin-top:14px;font-size:13px;font-weight:700;background:rgba(29,26,8,.1);border-radius:10px;padding:3px 10px}
+  .pick h2{font-size:clamp(26px,7vw,34px);margin:10px 0 6px;text-wrap:balance}
+  .pick .meta{font-size:14px;margin:0}
+  .pick .acts{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+  .pick .acts button{min-height:48px;border-radius:14px;border:0;padding:0 16px;font-weight:800;font-size:15px}
+  .go{background:#1d1a08;color:var(--sun);flex:1 1 120px}
+  .alt{background:rgba(255,255,255,.6);color:#1d1a08}
+  .tm{font-family:var(--hand);font-size:44px;line-height:1;margin:14px 0 0;font-variant-numeric:tabular-nums}
+  .flip{animation:flip .35s ease-out}
+  @keyframes flip{from{transform:translateY(10px) rotate(-2deg);opacity:.2}to{transform:none;opacity:1}}
+  </style>
+  <div class="stack"><div class="pick" id="pick" aria-live="polite"></div></div>
+
+  <style>
+  .done{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .done li{display:flex;align-items:center;gap:10px;padding:6px 4px 6px 12px;background:var(--soft);border-radius:12px}
+  .done li span{flex:1}
+  .done li svg{flex:none}
+  .done small{color:var(--mut);font-size:13px;margin-left:6px}
+  .cnt{font-family:var(--hand);font-size:22px;margin:0 0 10px}
+  </style>
+  <style>
+  .face{border:0;background:transparent;min-height:48px}
+  .more{margin-top:12px;display:grid;gap:10px}
+  </style>
+  <div class="card mood-card" id="moodCard">
+    <p class="lab">지금 기분은?</p>
+    <div class="faces" id="faces"></div>
+    <div class="more" id="moodMore" hidden>
+      <p class="sm" style="margin:0">기록했어요. 더 남기고 싶으면 골라요.</p>
+      <div class="chips" id="moodEn"></div>
+      <div class="chips" id="moodTags"></div>
+    </div>
+  </div>
+
+  <section class="card v2" id="attraction">
+    <h3>매일 15분 끌림 기록</h3>
+    <form id="attractionForm" class="v2">
+      <label>오늘 조금이라도 마음이 움직였던 순간 하나<input id="attractionText" type="text" maxlength="180" required></label>
+      <div class="v2-fields"><label>프로젝트 (선택)<select id="attractionProject"></select></label><label>실험 (선택)<select id="attractionExperiment"></select></label></div>
+      <div class="v2-actions"><button class="btn">끌림 남기기</button><button type="button" class="btn ghost" data-act="goExperiment">열정 실험 보기</button></div>
+    </form>
+    <div class="v2-list" id="attractionToday" hidden></div>
+  </section>
+
+  <div>
+    <p class="lab">오늘 한 것</p>
+    <div class="done-heading"><img class="character done-char" id="doneChar" alt="" width="36" height="36" hidden><p class="cnt" id="doneCnt"></p></div>
+    <ul class="done" id="doneList"></ul>
+    <form class="inl" id="winForm" style="margin-top:10px"><input type="text" id="winIn" placeholder="계획에 없던 일도 여기 추가" aria-label="방금 해낸 일"><button class="btn">추가</button></form>
+  </div>
+
+  <style>
+  .habits{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  .hb{border:1.5px solid var(--line);background:var(--bg);border-radius:16px;padding:10px 2px 8px;display:grid;justify-items:center;gap:2px;color:var(--mut)}
+  .hb[data-on]{background:color-mix(in srgb,var(--grow) 12%,var(--bg));border-color:color-mix(in srgb,var(--grow) 45%,var(--bg))}
+  .hb b{color:var(--ink);font-size:14px;font-weight:700;word-break:keep-all;text-align:center;line-height:1.25}
+  .hb i{font-style:normal;font-size:12px;white-space:nowrap}
+  </style>
+  <div><p class="lab">오늘의 습관 <span class="sm">· 누를 때마다 조금 → 목표만큼 → 목표 이상</span></p><div class="habits" id="habits"></div></div>
+
+  <section class="card v2" id="deadlines">
+    <h3>다가오는 마감</h3>
+    <div id="dueBox" hidden><ul class="done" id="dueList"></ul></div>
+    <p class="sm">어느 마감으로 지원할지는 아직 정하지 않았어요.</p>
+    <div class="v2-actions"><button class="btn ghost" data-act="grad">대학원 마감 일정 넣기</button></div>
+    <details id="allDue"><summary>모든 마감</summary><div class="v2-list" id="allDueList"></div></details>
+  </section>
+
+  <div><p class="lab">무슨 생각 중이야?</p><button class="btn ghost" data-act="voice" style="margin-bottom:8px">말로 기록</button><form class="inl" id="memoForm"><input type="text" id="memoIn" placeholder="떠오른 생각, 할 일, 걱정 무엇이든" aria-label="빠른 메모"><button class="btn">담기</button></form><p class="sm" style="margin:6px 0 0">아이폰 키보드의 마이크 버튼으로 말해서 넣어도 돼요.</p></div>
+
+  <p class="cnt" id="closing" style="text-align:center;margin:8px 0 0"></p>
+</section>
+
+<style>
+.pj{background:var(--soft);border-radius:16px}
+.pj summary{list-style:none;padding:14px 16px;cursor:pointer;display:grid;gap:2px}
+.pj summary::-webkit-details-marker{display:none}
+.pj summary h3{font-size:21px}
+.pj .body{padding:0 16px 16px;display:grid;gap:10px}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.tl li{display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:12px;padding:2px 2px 2px 4px}
+.tl li span{flex:1;font-size:15px}
+.ck{min-width:44px;min-height:44px;border:0;background:transparent;display:grid;place-items:center}
+.ck::before{content:"";width:22px;height:22px;border-radius:50%;border:2px solid var(--mut)}
+.grp{font-family:var(--hand);font-size:18px;color:var(--mut);margin:6px 0 -4px}
+.warn{color:var(--warn);font-weight:600}
+</style>
+<section class="view" id="v-proj" hidden>
+  <div><h2 style="font-size:32px">프로젝트</h2><p class="sm" id="projNote" style="margin:6px 0 0"></p></div>
+  <section class="card v2" id="experiment">
+    <h3>2주 열정 실험</h3>
+    <p class="sm">2026.12.07 ~ 2026.12.20 <span id="experimentDay"></span></p>
+    <div class="v2-list" id="experimentProgress"></div>
+    <div class="v2-actions"><button class="btn" data-act="session">실험 세션 기록</button></div>
+    <details id="review"><summary id="reviewTitle">12/20 돌아보기 · 미리 보기</summary><div class="v2 v2-review" id="reviewBody"></div></details>
+    <details><summary>지난 실험 세션</summary><div class="v2-list" id="sessionList"></div></details>
+  </section>
+  <div class="card" id="sampleBox" hidden><p style="margin:0 0 10px;font-size:15px">처음 들어 있는 프로젝트와 할 일은 예시예요. 고쳐 쓰거나 한 번에 지울 수 있어요.</p><button class="btn ghost" data-act="clearsample">예시 지우기</button></div>
+  <div id="projList" style="display:grid;gap:10px"></div>
+  <form class="card" id="projForm" style="display:grid;gap:8px"><p class="lab" style="margin:0">새 프로젝트</p><input type="text" id="pName" placeholder="이름 (예: 해외 대학원 진학)" aria-label="프로젝트 이름"><div class="inl"><input type="text" id="pArea" placeholder="분야 (예: 학업)" aria-label="분야"><button class="btn">만들기</button></div></form>
+  <div id="archBox"><p class="lab">보관함 <span class="sm">· 기한이 지난 할 일은 여기로 옮겨져요</span></p><ul class="tl" id="archList"></ul></div>
+</section>
+
+<style>
+.day{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.day b{font-size:15px}
+.day .mf{display:flex;gap:2px;flex-wrap:wrap;margin-bottom:2px}
+.day p{margin:0;font-size:15px}
+.ib li{padding:8px 4px 8px 12px}
+</style>
+<section class="view" id="v-hist" hidden>
+  <div><h2 style="font-size:32px">지난 기록</h2><p class="sm" style="margin:6px 0 0">기록이 없는 날은 실패가 아니라 그냥 미기록이에요.</p></div>
+  <style>
+  .heat{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+  .hc{display:block;aspect-ratio:1;border-radius:4px;background:color-mix(in srgb,var(--ink) 7%,var(--bg))}
+  .hc.l1{background:color-mix(in srgb,var(--grow) 30%,var(--bg))}.hc.l2{background:color-mix(in srgb,var(--grow) 55%,var(--bg))}.hc.l3{background:color-mix(in srgb,var(--grow) 80%,var(--bg))}.hc.l4{background:var(--grow)}
+  .hc.fut{visibility:hidden}.hc.now{outline:2px solid var(--ind);outline-offset:1px}
+  .leg{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:10px;font-size:13px;color:var(--mut)}
+  .leg .hc{width:14px}
+  .big{font-family:var(--hand);font-size:clamp(26px,7vw,32px);line-height:1.15;margin:0 0 12px}
+  </style>
+  <div class="card"><p class="big" id="heatTitle"></p><div class="heat" id="heat"></div><div class="leg">적게<span class="hc"></span><span class="hc l1"></span><span class="hc l2"></span><span class="hc l3"></span><span class="hc l4"></span>많이</div></div>
+  <div><p class="lab">주간 성장 · 한 주 동안 모은 XP</p><div class="bars" id="wkBars"></div></div>
+  <details class="card v2" id="organize"><summary>기록 정리</summary>
+    <div class="v2">
+      <div class="v2-fields"><label>그룹 기준<select id="groupBy"><option value="mood">기분</option><option value="pid">프로젝트</option></select></label><label>기록 보기<select id="archiveView"><option value="active">보이는 기록</option><option value="archived">보관한 기록</option></select></label></div>
+      <form id="bulkForm" class="v2">
+        <div class="v2-fields"><label>프로젝트 설정<select id="bulkProject"></select></label><label>기분 설정<select id="bulkMood"></select></label></div>
+        <label>현재 기준으로 그룹 이동<select id="bulkGroup"></select></label>
+        <div class="v2-actions"><button class="btn">선택 기록에 적용</button><button type="button" class="btn ghost" id="archiveAction" data-act="archiveRecords">선택 기록 보관</button></div>
+        <p class="sm" id="selectedCount"></p>
+        <div class="v2-list" id="organizeList"></div>
+      </form>
+    </div>
+  </details>
+  <details class="card v2" id="attractionHistory"><summary>지난 끌림 기록</summary><div class="v2-list" id="attractionPast"></div></details>
+  <div id="histList"></div>
+  <div><p class="lab">생각 보관함</p><button class="btn ghost" data-act="voice">말로 기록</button><ul class="tl ib" id="inboxList"></ul></div>
+</section>
+
+<style>
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fg{background:var(--soft);border-radius:16px;padding:14px}
+.fg b{display:block;font-family:var(--hand);font-size:clamp(30px,8vw,40px);line-height:1.1;font-weight:400}
+.fg span{font-size:14px;color:var(--mut)}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:15px}
+.bar div{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}
+.bar div i{display:block;height:100%;background:var(--grow);border-radius:7px}
+.bar em{font-style:normal;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+<section class="view" id="v-me" hidden>
+  <section class="card rpg" id="rpgHero" aria-labelledby="rpgJob">
+    <div class="rpg-hero-main">
+      <div id="rpgAvatar" class="rpg-avatar"></div>
+      <div><div id="rpgLevel"></div><h2 id="rpgJob"></h2><p id="rpgPassive" class="sm"></p></div>
+    </div>
+    <div class="xpbar"><i id="rpgFill"></i></div><p class="sm" id="rpgXP"></p>
+    <div class="v2-actions"><button class="btn" id="rpgAdvance" data-act="rpgAdvance">전직하기</button>
+      <button class="btn ghost" id="rpgSwitch" data-act="rpgSwitch" hidden>계열 바꾸기</button></div>
+  </section>
+  <section class="card rpg"><h2>스탯</h2><div class="bars" id="rpgStats"></div></section>
+  <section class="card rpg"><h2 id="rpgGearTitle">장비</h2><div class="rpg-gear-grid" id="rpgGear"></div></section>
+  <section class="card rpg"><h2>레벨 로드맵</h2><ul class="rpg-list" id="rpgRoadmap"></ul></section>
+  <section class="card rpg"><h2>나에게 주는 보상</h2>
+    <form id="rpgRewardForm" class="rpg-reward-form">
+      <label>레벨<input id="rpgRewardLevel" type="number" min="1" max="100" required placeholder="Lv"></label>
+      <label>보상<input id="rpgRewardText" maxlength="100" required placeholder="나에게 줄 선물"></label>
+      <button type="submit" class="btn">추가</button>
+    </form><ul class="rpg-list" id="rpgRewards"></ul>
+  </section>
+  <details class="card rpg" id="rpgCodex"><summary>캐릭터 도감</summary><div id="rpgCodexEntries"></div></details>
+
+  <h2 style="font-size:32px">나</h2>
+  <style>
+  .tree{border-radius:22px;overflow:hidden;background:var(--soft)}
+  .tree svg{display:block;width:100%;height:230px}
+  .lvbox{padding:14px 16px 16px}
+  .lvl{font-family:var(--hand);font-size:30px;line-height:1.1;margin:0 0 10px}
+  .xpbar{height:16px;background:var(--bg);border:1.5px solid var(--line);border-radius:9px;overflow:hidden}
+  .xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),#ffa63a);border-radius:9px;transition:width .6s ease-out}
+  .qs{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .qs li{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:12px;padding:12px}
+  .qs li span{flex:1}
+  .qs li b{white-space:nowrap;color:var(--ind);font-size:14px}
+  .qs li .ring{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--mut)}
+  .qs li[data-done] span{color:var(--mut);text-decoration:line-through}
+  .qb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:15px}
+  .qb em{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px}
+  .trk{grid-column:1/-1;height:12px;background:var(--soft);border-radius:6px;overflow:hidden}
+  .trk i{display:block;height:100%;background:var(--ind);border-radius:6px}
+  .qb[data-done] .trk i{background:var(--grow)}
+  .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+  .bd{background:var(--soft);border-radius:16px;padding:12px 8px;display:grid;justify-items:center;align-content:start;text-align:center;gap:3px}
+  .bd b{font-size:14px;word-break:keep-all;line-height:1.3}
+  .bd span{font-size:12px;color:var(--mut);word-break:keep-all}
+  .bd[data-lock] svg{opacity:.28;filter:grayscale(1)}
+  </style>
+  <section class="card v2" id="backupBox">
+    <h3>설치 / 기기 간 이동</h3>
+    <p>아이폰에서는 Safari로 HTTPS 주소를 열고 공유 → 홈 화면에 추가를 눌러요.</p>
+    <p>자동 동기화는 아직 없어요. 아이폰과 PC 사이에 옮기려면 파일로 내보내고 가져와야 해요.</p>
+    <p class="sm" id="storeInfo"></p>
+    <p class="sm">음성 녹음 파일은 이 기기에만 남고 백업에 포함되지 않아요. 글로 남긴 기록은 포함돼요.</p>
+    <div class="v2-actions">
+      <button class="btn" data-act="exportBackup">백업 파일 내보내기</button>
+      <button class="btn ghost" data-act="pickBackup">백업 파일 가져오기</button>
+      <button class="btn ghost" id="shareBackup" data-act="shareBackup" hidden>백업 파일 공유</button>
+      <button class="btn ghost" data-act="copy">전체 기록 복사하기 (백업용)</button>
+    </div>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+    <p id="importStatus" role="status" hidden></p>
+  </section>
+  <div class="tree"><svg id="treeSvg" viewBox="0 0 320 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><div class="lvbox"><div class="level-heading"><p class="lvl" id="lvTitle"></p><img class="character level-char" src="assets/char/pose-achieve.png" alt="" width="48" height="48"></div><div class="xpbar"><i id="xpFill"></i></div><p class="sm" id="xpTxt" style="margin:8px 0 0"></p></div></div>
+  <div><p class="lab">오늘의 퀘스트 <span class="sm">· 날마다 바뀌어요. 안 해도 사라지는 건 없어요</span></p><ul class="qs" id="dq"></ul><p class="sm" id="dqBonus" style="margin:8px 0 0"></p></div>
+  <div><p class="lab">이번 주 퀘스트 <span class="sm" id="wkRange"></span></p><div class="bars" id="wq"></div></div>
+  <div><p class="lab">메인 퀘스트 · 진행 중인 프로젝트</p><div class="bars" id="mq"></div></div>
+  <div><p class="lab">능력치 · 분야별로 모은 XP</p><div class="bars" id="areas"></div></div>
+  <div><p class="lab">업적</p><div class="badges" id="badges"></div></div>
+  <div class="card"><p class="lab" style="margin:0 0 6px">경험치 얻는 법</p><p class="sm" style="margin:0;font-size:14px">한 일 10 (내 할 일이면 +5) · 습관 조금 3 / 목표만큼 5 / 목표 이상 8 · 기분 기록 2 (하루 3번까지) · 오늘의 퀘스트 모두 15 · 주간 퀘스트 하나 30 · 3일 넘게 쉬었다 돌아오면 20</p></div>
+  <div class="figs" id="figs"></div>
+  <div><p class="lab">습관 · 최근 30일 중 한 날</p><div class="bars" id="hbars"></div></div>
+  <div class="card"><p class="lab">자주 기록한 감정 원인</p><p id="topTags" style="margin:0"></p></div>
+  <div style="display:grid;gap:8px"><label class="lab" for="nameIn" style="margin:0">부를 이름</label><input type="text" id="nameIn" placeholder="예: 가영" autocomplete="off"></div>
+
+</section>
+</main>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));z-index:5}
+.tabs .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
+.tab{border:0;background:transparent;display:grid;justify-items:center;gap:2px;min-height:52px;font-size:12px;color:var(--mut);border-radius:12px}
+.tab svg{width:24px;height:24px;fill:#fff;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current=page]{color:var(--ind);font-weight:700}
+.plus{justify-self:center;width:58px;height:58px;border-radius:50%;border:0;background:var(--sun);color:#1d1a08;display:grid;place-items:center;margin-top:-22px;box-shadow:0 4px 0 #e8b91c}
+.plus svg{width:28px;height:28px;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:9;max-width:90vw}
+</style>
+<nav class="tabs" aria-label="메뉴"><div class="wrap">
+  <button class="tab" data-act="tab" data-v="today" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3C5 2 2 6 2.5 10c.2 4 4 6 8 6 5 0 8-2 8-6-.2-4-3-7-8.5-7z M7 9v.5m6-1v.5m-5 3q2 2 4-.4 M20 3l.1-2m1.2 5 2 .2"/></svg>오늘</button>
+  <button class="tab" data-act="tab" data-v="proj"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4C4 3 2 7 3 12c.6 4 3 7 7 7 4 .4 7-3 7-7 M7 9v.5m5-.8v.5m-4 3q2 2 4-.3 M16 15l.5-12 6 3-6 2.5"/></svg>프로젝트</button>
+  <button class="plus" data-act="open" aria-label="빠르게 남기기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="tab" data-act="tab" data-v="hist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14C0 7 5 3 10 3c5 0 8 3 8 7m-12-.5v.5m6-1v.5m-5 3q2 2 5-.3 M14 12l8-.2.2 9-8.4.1z M14 15l8 .2 M16 11v2m4-2v2"/></svg>기록</button>
+  <button class="tab" data-act="tab" data-v="me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2.5C5 2 2 6 3 11c.3 2 1 3 2 4-2 5 0 6 5 6.5 5 .3 8-1 7-6l-1-1.5c3-2 3-5 2-8-1-2-4-4-7-3.5z M7 9.5v.5m6-.8v.5m-5 3q2 2 4-.3 M18 18q5-4 4 0 2 3-4 2"/></svg>나</button>
+</div></nav>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:10;display:grid;align-items:end}
+.scrim{position:absolute;inset:0;background:rgba(10,12,24,.45)}
+.panel{position:relative;background:var(--bg);border-radius:22px 22px 0 0;max-width:560px;width:100%;margin:0 auto;max-height:88%;overflow:auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+.shhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.shhead h2{font-size:26px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:16px}
+.seg button{min-height:42px;border:0;border-radius:10px;background:transparent;font-weight:600;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ind);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.f{display:grid;gap:14px}
+.f label,.f .lab{display:block;font-size:14px;font-weight:600;color:var(--mut);margin:0 0 6px}
+.f .btn{min-height:50px;font-size:16px}
+</style>
+<div class="sheet" id="sheet" hidden>
+  <div class="scrim" data-act="close"></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+    <div class="shhead"><h2 id="shTitle">빠르게 남기기</h2><button class="x" data-act="close" aria-label="닫기">×</button></div>
+    <div class="seg" id="seg"></div>
+    <form class="f" id="fTask">
+      <div><label for="tTitle">무엇을 할까?</label><input type="text" id="tTitle" placeholder="예: 지원 요건 확인"></div>
+      <div><label for="tProj">프로젝트</label><select id="tProj"></select></div>
+      <div><p class="lab">예상 소요시간</p><div class="chips" id="tMins"></div><p class="sm" style="margin:6px 0 0">크면 잘게 쪼개서 여러 개로 넣어요.</p></div>
+      <div><p class="lab">어떤 상태에서도 할 수 있어?</p><div class="chips" id="tEn"></div></div>
+      <div><label for="tDue">마감일 (선택)</label><input type="date" id="tDue"></div>
+      <button class="btn">할 일 추가</button>
+    </form>
+    <form class="f" id="fWin" hidden>
+      <div><label for="wText">방금 해낸 일</label><input type="text" id="wText" placeholder="예: 밀린 빨래 하고 방 정리"></div>
+      <div><p class="lab">어떤 성취야? (선택)</p><div class="chips" id="wType"></div></div>
+      <button class="btn">기록하기</button>
+    </form>
+    <form class="f" id="fMood" hidden>
+      <div><p class="lab">기분</p><div class="faces" id="mFaces"></div></div>
+      <div><p class="lab">에너지</p><div class="chips" id="mEn"></div></div>
+      <div><p class="lab">뭐 때문에?</p><div class="chips" id="mTags"></div></div>
+      <div><label for="mNote">더 하고 싶은 말 (선택)</label><textarea id="mNote"></textarea></div>
+      <button class="btn">기록하기</button>
+    </form>
+    <form class="f" id="fMemo" hidden>
+      <div><label for="memoText">머릿속에 있는 것</label><textarea id="memoText" placeholder="아이디어, 찾아볼 것, 사고 싶은 것, 걱정거리…"></textarea></div>
+      <button class="btn">보관함에 담기</button>
+    </form>
+  </div>
+</div>
+
+<style>
+.load{position:fixed;inset:0;background:var(--bg);z-index:20;display:grid;place-items:center;text-align:center;padding:24px}
+.load h2{font-size:28px;margin-bottom:10px}
+</style>
+<div class="load" id="load"><div><h2>불러오는 중…</h2><p class="sm" id="loadMsg">내 기록을 가져오고 있어요.</p><button class="btn" id="localBtn" data-act="golocal" hidden>이 기기에만 저장하고 시작</button></div></div>
+
+<dialog class="v2-dialog v2" id="sessionDialog" aria-labelledby="sessionHeading">
+  <h3 id="sessionHeading">실험 세션 기록</h3>
+  <form id="sessionForm" class="v2">
+    <label>실험<select id="sessionExperiment" required></select></label>
+    <label>날짜<input type="date" id="sessionDate" required></label>
+    <div class="v2-fields" id="scoreFields"></div>
+    <label>짧은 메모 (선택)<input type="text" id="sessionNote" maxlength="180"></label>
+    <div class="v2-actions"><button class="btn">세션 저장</button><button type="button" class="btn ghost" data-act="closeDialog">닫기</button></div>
+  </form>
+</dialog>
+<dialog class="v2-dialog v2" id="deadlineDialog" aria-labelledby="deadlineHeading">
+  <h3 id="deadlineHeading">마감 수정</h3>
+  <form id="deadlineForm" class="v2">
+    <label>제목<input type="text" id="deadlineText" required></label>
+    <label>마감일<input type="date" id="deadlineDate" required></label>
+    <div class="v2-actions"><button class="btn">마감 저장</button><button type="button" class="btn ghost" data-act="closeDialog">닫기</button></div>
+  </form>
+</dialog>
+<dialog class="v2-dialog v2" id="voiceDialog" aria-labelledby="voiceHeading">
+  <h3 id="voiceHeading">말로 기록</h3>
+  <p class="sm" id="voiceStatus" role="status"></p>
+  <div class="v2-actions" id="speechControls"><button class="btn ghost" id="speechButton" data-act="speech">음성을 글로 바꾸기</button></div>
+  <p class="sm" id="interim" aria-live="polite" hidden></p>
+  <div class="v2" id="audioFallback" hidden>
+    <p class="sm">음성 녹음 파일은 이 기기에만 남고 백업에 포함되지 않아요.</p>
+    <div class="v2-actions"><button class="btn ghost" id="audioButton" data-act="audio">녹음 시작</button></div>
+    <p class="sm" id="audioStatus" role="status"></p>
+  </div>
+  <form class="v2" id="voiceForm">
+    <label>기록할 글<textarea id="voiceText" aria-describedby="dictationHint"></textarea></label>
+    <p class="sm" id="dictationHint">직접 쓰거나 아이폰 키보드의 마이크 버튼으로 받아쓰고, 녹음에는 짧은 요약을 남길 수 있어요.</p>
+    <div class="v2-actions"><button class="btn" id="voiceSave">생각 보관함에 담기</button><button type="button" class="btn ghost" data-act="closeDialog">닫기</button></div>
+  </form>
+  <details id="audioLibrary"><summary>이 기기의 녹음</summary><div class="v2-list" id="audioList"></div></details>
+</dialog>
+<dialog class="v2-dialog v2" id="importDialog" aria-labelledby="importHeading">
+  <h3 id="importHeading">백업 파일 가져오기</h3>
+  <p>합치기는 양쪽의 기록을 모으고, 같은 기록은 더 최근 편집을 적용해요. 덮어쓰기는 현재 글 기록을 파일 내용으로 바꿔요.</p>
+  <div class="v2-actions"><button class="btn" data-act="importMerge">합치기</button><button class="btn ghost" data-act="importReplace">덮어쓰기</button><button class="btn ghost" data-act="closeDialog">닫기</button></div>
+</dialog>
+
+<style>
+/* 노트 바탕과 한다영 스티커 */
+:root{
+  --hand:"Nanum DaSiSiJagHae","Gothic A1",system-ui,sans-serif;
+  --bg:light-dark(#fffbef,#191a22);
+  --soft:light-dark(#f5eedc,#252632);
+  --line:light-dark(#dcd2ba,#48475a);
+  --mut:light-dark(#56536b,#c1bfd4);
+  --note-paper:light-dark(#fffcf2,#23242e);
+  --rule:light-dark(#76688a21,#b3a6ef1e);
+  --paper-border:light-dark(#b6a98d,#515066);
+  --sticker:#fff6dc;
+  --note-corners:13px 18px 14px 17px / 16px 13px 18px 14px;
+}
+body{
+  background-color:var(--bg);
+  background-image:repeating-linear-gradient(transparent 0 27px,var(--rule) 27px 28px);
+  background-position:center 9px;
+}
+.view{gap:22px}
+.top{border-bottom:3px solid var(--sun);padding-bottom:17px}
+.greeting{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.top h1{font-size:clamp(36px,10vw,48px);display:inline;background:linear-gradient(transparent 81%,#ffd23f80 81%,#ffd23f80 92%,transparent 92%)}
+.top p{margin-top:6px;line-height:1.55}
+.character{display:inline-block;object-fit:contain;vertical-align:middle}
+.greeting-char,.welcome-char,.level-char,.done-char,.empty-char,.mood-mini{
+  background:var(--sticker);
+  border:1px solid #c9ac6f80;
+  border-radius:var(--note-corners);
+  padding:4px;
+}
+.greeting-char{padding:6px;transform:rotate(6deg);box-shadow:2px 3px #171c4d}
+.welcome{align-items:center;border:1px solid var(--paper-border);border-radius:var(--note-corners)}
+.welcome h3{font-size:26px}
+#stateChips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#stateChips .chip{
+  display:grid;justify-items:center;align-content:start;gap:3px;
+  padding:5px 3px;min-height:59px;font-size:13px;line-height:1.25;word-break:keep-all;
+  border-radius:var(--note-corners);background:var(--note-paper);color:var(--ink)
+}
+#stateChips .chip[aria-pressed=true]{border-color:var(--ind);box-shadow:inset 0 0 0 1px var(--ind);background:var(--soft)}
+.state-char,.energy-char{background:var(--sticker);border-radius:8px;padding:2px}
+.energy-char{margin-right:5px}
+#timeChips .chip{padding-inline:11px}
+#moodEn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#moodEn .chip{padding:5px 2px;font-size:12px;white-space:nowrap}
+#moodEn .energy-char{width:21px;height:21px;margin-right:3px}
+.stack::before,.stack::after,.pick{border-radius:19px 11px 18px 13px / 13px 20px 11px 19px}
+.pick{border:1px solid #ad7e1a;padding:15px 15px 14px;background:#ffdf75}
+.pick-char{float:right;width:clamp(50px,18vw,82px);height:76px;margin:1px 0 4px 8px}
+.pick h2{font-size:clamp(28px,8vw,36px);text-wrap:pretty}
+.pick .q{font-size:13px}
+.pick .proj{margin-top:8px}
+.pick .acts{clear:both;margin-top:12px}
+.pick .acts button{min-height:44px}
+.card,.pj,.tree,.v2-dialog{
+  background:var(--note-paper);border:1px solid var(--paper-border);
+  border-radius:var(--note-corners);box-shadow:1px 3px 0 var(--rule)
+}
+.v2-dialog{box-shadow:0 6px 24px #10132a40}
+.v2-item,.done li,.hb,.qs li,.fg,.bd{border-radius:var(--note-corners)}
+.v2-item{background:var(--bg)}
+.card h3,.view>div>h2,.view>h2,.mood-card>.lab{
+  width:fit-content;background:linear-gradient(transparent 66%,color-mix(in srgb,var(--sun) 59%,transparent) 66%,color-mix(in srgb,var(--sun) 59%,transparent) 91%,transparent 91%)
+}
+.card h3,.v2 h3{font-size:27px}
+.mood-card>.lab{font:700 24px/1.05 var(--hand);color:var(--ink);margin-bottom:10px}
+.faces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.face{
+  min-width:0;padding:3px 0;display:grid;justify-items:center;align-content:start;gap:3px;
+  border-radius:10px;font-size:11px;font-weight:600;line-height:1.3;word-break:keep-all
+}
+.face[aria-pressed=true]{outline:2px solid var(--ind);outline-offset:0}
+.mood-char{width:100%;max-width:48px;height:42px;border-radius:42% 49% 39% 47%;padding:4px;background:var(--sticker)}
+.face:nth-child(1) .mood-char{background:#e3e5f2}
+.face:nth-child(2) .mood-char{background:#f1e3e8}
+.face:nth-child(3) .mood-char{background:#f1ead6}
+.face:nth-child(4) .mood-char{background:#ffebae}
+.face:nth-child(5) .mood-char{background:#ffd777}
+.mood-mini{padding:2px}
+.done-heading,.level-heading{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.done-heading .cnt,.level-heading .lvl{margin:0;font-weight:700}
+.level-heading{justify-content:space-between}
+.tabs{background:var(--note-paper);border-top-color:var(--paper-border)}
+</style>
+
+<style>
+.rpg h2,.rpg h3,.rpg summary,#rpgDialog h2,#rpgDialog h3{font-family:"Nanum DaSiSiJagHae",cursive}
+.rpg h2,.rpg summary{font-size:29px;line-height:1.1;margin:0 0 10px}
+.rpg h3,#rpgDialog h3{font-size:24px;margin:8px 0}
+.rpg summary{cursor:pointer;margin:0}
+.rpg-hero-main{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:8px}
+.rpg-hero-main p,#rpgXP{margin:6px 0 10px}
+#rpgLevel{font-weight:800;color:var(--grow);font-size:20px}
+.rpg-avatar{position:relative;width:150px;height:150px;display:grid;place-items:center}
+.rpg-avatar img,.rpg-entry img,.rpg-celebration img{object-fit:contain}
+.rpg-avatar.aura-1,.rpg-avatar.aura-2{background:radial-gradient(ellipse at center,#66aafb68,transparent 70%)}
+.rpg-avatar.aura-2{background:radial-gradient(ellipse at center,#ffd15eaa,#a882ff77 40%,transparent 72%)}
+.rpg-crown{position:absolute;width:30px;right:6px;top:8px;rotate:12deg}
+#rpgStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+#rpgStats .qb{grid-template-columns:minmax(0,1fr)}
+#rpgStats .trk{height:8px}
+.rpg-gear-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rpg-gear{display:grid;gap:4px;border:1px solid var(--line);border-radius:var(--radius,12px);padding:8px;font-size:13px;--grade:var(--mut)}
+.rpg-gear b{color:var(--grade,var(--ink))}
+.rpg-gear[data-grade="2"]{--grade:light-dark(#26814d,#85d6a5)}
+.rpg-gear[data-grade="3"]{--grade:light-dark(#3166b6,#9ec6ff)}
+.rpg-gear[data-grade="4"]{--grade:light-dark(#804aae,#d6adff)}
+.rpg-gear[data-grade="5"]{--grade:light-dark(#926000,#ffd377)}
+.rpg-gear .trk i{background:var(--grade,var(--grow))}
+.rpg-list,.rpg-checklist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rpg-list li,.rpg-checklist li{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.rpg-list small{display:block}
+#rpgRewards button[aria-pressed="true"]{background:var(--grow);border-color:var(--grow);color:var(--bg)}
+#rpgRewards button:disabled{opacity:.55}
+.rpg-list b,.rpg-checklist b,.rpg-list button{flex-shrink:0;font-size:12px}
+.rpg-reward-form{display:grid;grid-template-columns:65px minmax(0,1fr) auto;align-items:end;gap:6px;margin-bottom:8px}
+.rpg-reward-form input{width:100%;min-width:0;padding-inline:8px}
+.rpg-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rpg-entry{display:grid;justify-items:center;text-align:center;align-content:start;gap:3px;border:1px solid var(--line);border-radius:10px;padding:4px;font-size:12px}
+.rpg-entry img{max-width:100%}
+.rpg-entry[aria-current]{border:2px solid var(--grow);padding:3px}
+#rpgCodexEntries>.rpg-entry{width:calc((100% - 12px)/3);margin-top:8px}
+.rpg-choice{display:flex;gap:8px;align-items:center;margin:6px 0}
+.rpg-choice input{width:auto}
+#rpgDialog .v2-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}#rpgDialog .v2-head h2{margin:0;font-size:30px}
+#rpgDialog fieldset{margin:8px 0;border:1px solid var(--line);border-radius:10px}
+.rpg-celebration{text-align:center}
+#rpgAdvance[data-ready]::after{content:" ✓" / ""}
+.rpg-greeting{display:flex;align-items:center;gap:6px}
+.rpg-sticker{flex:none;object-fit:contain}
+#note{white-space:nowrap}
+</style>
+<dialog class="v2-dialog v2" id="rpgDialog" role="dialog" aria-labelledby="rpgDialogTitle">
+  <div class="v2-head"><h2 id="rpgDialogTitle"></h2><button class="x" data-act="closeDialog" aria-label="닫기" autofocus>×</button></div>
+  <div id="rpgDialogBody"></div>
+</dialog>
+<script>
+const expNeeded = L=>Math.round((40*Math.sqrt(L)*(L>=90?1.5:1))/10)*10;
+const LEVEL_XP = [0,0];
+for(let L=1;L<100;L++)LEVEL_XP.push(LEVEL_XP[L]+expNeeded(L));
+const cumulativeXP = L=>LEVEL_XP[L];
+function lvl(xp){
+  let L=1;
+  while(L<100&&xp>=cumulativeXP(L+1))L++;
+  if(L===100)return {L,into:1,need:1};
+  return {L,into:xp-cumulativeXP(L),need:expNeeded(L)};
+}
+
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const td=()=>ymd(new Date());
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const x=pd(s);x.setDate(x.getDate()+n);return ymd(x)};
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const WD='일월화수목금토';
+const dlabel=s=>{const x=pd(s);return `${x.getMonth()+1}월 ${x.getDate()}일 (${WD[x.getDay()]})`};
+
+/* RPG classification. Earlier entries take precedence when a label matches several. */
+const CLASS_KEYWORDS = [
+  ['archer', /전문성\s*설계|개인\s*브랜드|underline/i],
+  ['warrior', /운동|다이어트|건강|^몸$|스트레칭|움직이기|식생활|체력/],
+  ['mage', /공부|학업|대학원|어학|외국어|독서|학습|창작|하면한다영|기술|\bAI\b|지식/i],
+  ['archer', /커리어|업무|전문성|브랜드|재정/],
+  ['healer', /결혼|생활|관계|자기\s*(탐색|기록)|경험|마음|감정|휴식/]
+];
+const JOBS = {
+  novice:{name:'견습생',gear:['나무 막대','작은 수첩','천 모자','수련복','면장갑','짚신','첫 반지','조약돌 목걸이']},
+  warrior:{name:'전사',stat:'체력',paths:{a:['수호기사','성기사','꾸준한 루틴'],b:['검투사','챔피언','도전적인 목표']},gear:['검','방패','투구','판금 갑옷','건틀릿','철 장화','용기의 반지','수호 목걸이']},
+  mage:{name:'마법사',stat:'지력',paths:{a:['현자','대현자','깊이 탐구'],b:['소환사','창조술사','작품으로 만들기']},gear:['지팡이','오브','별빛 모자','별빛 로브','마력 장갑','구름 신발','지혜의 반지','달빛 목걸이']},
+  archer:{name:'궁수',stat:'실행력',paths:{a:['저격수','명사수','한 분야를 깊게'],b:['레인저','패스파인더','사람과 기회를 넓게']},gear:['활','화살통','깃털 두건','가죽 갑옷','궁수 장갑','바람 장화','집중의 반지','나침반 목걸이']},
+  healer:{name:'힐러',stat:'마음',paths:{a:['클레릭','세인트','나를 돌보기'],b:['음유시인','마에스트로','곁의 사람 응원']},gear:['치유 지팡이','허브 주머니','베일','치유의 로브','온기 장갑','산책 신발','위로의 반지','마음 목걸이']}
+};
+const CLASSES = Object.keys(JOBS).slice(1);
+const ADV_LEVEL = [1,10,30,60,90];
+const TIERS = ['견습생','1차','2차','3차','각성'];
+const GEAR = [
+  ['무기','⚔️',[15,50,120,300]], ['보조','🛡️',[10,40,100,250]],
+  ['투구','🪖',[15,50,120,300]], ['갑옷','🥋',[20,60,150,400]],
+  ['장갑','🧤',[15,50,120,300]], ['신발','🥾',[7,30,90,200]],
+  ['반지','💍',[3,6,10,16]], ['목걸이','📿',[3,6,10,20]]
+];
+const GRADES = ['미착용','일반','고급','희귀','영웅','전설'];
+const classify = text=>CLASS_KEYWORDS.find(([,pattern])=>pattern.test(text||''))?.[0];
+const projectClass = p=>p&&(classify(p.area)||classify(p.name));
+function normalizeRpg(r={}){
+  r=r||{};
+  const cls=CLASSES.includes(r.cls)?r.cls:null;
+  const tier=cls&&Number.isInteger(r.tier)?Math.max(0,Math.min(4,r.tier)):0;
+  return {...r,cls:tier?cls:null,tier,path:tier>=2?(r.path==='b'?'b':'a'):null,
+    advancedAt:r.advancedAt||{},weaponBest:r.weaponBest||{},
+    rewards:Array.isArray(r.rewards)?r.rewards:[],xpFloor:r.xpFloor||0};
+}
+function jobName(cls,tier,path){
+  const job=JOBS[cls||'novice'];
+  if(tier<=1)return job.name;
+  const name=job.paths[path][tier===2?0:1];
+  return tier===4?'각성 '+name:name;
+}
+function gradeFor(count,thresholds){
+  const grades=[1,...thresholds], grade=grades.filter(v=>count>=v).length;
+  const current=grades[grade-1]||0, next=grades[grade];
+  const progress=next?(count-current)/(next-current):Math.min(1,(count-current)/(current*1.5));
+  const plus=grade?(next?Math.floor(9*progress):Math.min(15,Math.floor((count-current)/(current*.1)))):0;
+  return {count,grade,next,progress,plus};
+}
+function rpgRecords(ds){
+  const r=core.rpg, areaXP={}, classWins={}, recentWins={}, projects=new Map(core.projects.map(p=>[p.id,p]));
+  const tasks=new Map(core.tasks.map(t=>[t.id,t])), habits=new Map(core.habits.map(h=>[h.id,classify(h.name)]));
+  const t=td(), recent=addDays(t,-13), month=addDays(t,-29), bonusByDay={};
+  let steps=0, planned=0, recentDays=0;
+  for(const d of ds){
+    const D=days[d];
+    if(d>=month&&d<=t)recentDays++;
+    let bonus=0, tier=r.tier;
+    while(tier>0&&(!r.advancedAt[tier]||d<r.advancedAt[tier]))tier--;
+    const credit=(cls,xp)=>{
+      if(!cls)return;
+      const extra=cls===r.cls?xp*tier:0;
+      bonus+=extra;
+      areaXP[cls]=(areaXP[cls]||0)+xp*10+extra;
+    };
+    for(const w of D.wins||[]){
+      const pid=w.pid||tasks.get(w.tid)?.pid, p=projects.get(pid);
+      const cls=p?projectClass(p):classify(w.text);
+      if(w.tid){planned++;if(pid)steps++}
+      if(cls){
+        classWins[cls]=(classWins[cls]||0)+1;
+        if(d>=recent&&d<=t)recentWins[cls]=(recentWins[cls]||0)+1;
+        credit(cls,10+(w.tid?5:0));
+      }
+    }
+    for(const [id,level] of Object.entries(D.habits||{}))credit(habits.get(id),HXP[level]||0);
+    credit('healer',Math.min((D.moods||[]).length,3)*2);
+    bonusByDay[d]=bonus/10;
+  }
+  for(const cls of Object.keys(areaXP))areaXP[cls]/=10;
+  return {areaXP,classWins,recentWins,steps,planned,recentDays,bonusByDay};
+}
+
+const STATES=[['lie','누워 있음'],['low','기운 없음'],['sit','앉아 있음'],['move','움직일 수 있음'],['focus','집중 가능'],['none','아무것도 하기 싫음']];
+const ENER=[['lie','누워서'],['low','기운 없어도'],['sit','앉아서'],['move','움직여서'],['focus','집중해서']];
+const ENL=Object.fromEntries(ENER);
+const OK={lie:['lie'],low:['lie','low'],sit:['lie','low','sit'],move:['lie','low','move'],focus:['lie','low','sit','move','focus'],none:[]};
+const POOL={lie:['영어 듣기 5분','휴대폰 메모 정리','누워서 스트레칭 1분'],low:['물 한 잔 마시기','사진 정리 5분','메시지 하나 답장'],sit:['책 10쪽 읽기','내일 일정 정리','책상 위 하나 치우기'],move:['산책 10분','설거지','장보기'],focus:['공부 30분','미뤄둔 일 하나 끝내기','프로젝트 작업 하나'],none:['그냥 쉬기','음악 한 곡 듣기','눈 감고 5분']};
+const TIMES=[2,5,15,30,60];
+const MINS=[1,3,5,10,15,30,60];
+const PSTAT=['진행 중','준비 중','구상 중','보류','완료','종료'];
+const MOODL=['','아주 나쁨','나쁨','보통','좋음','아주 좋음'];
+const ENLV=['방전','보통','충전'];
+const TAGS=['일','상사','사람','연애','미래','건강','돈','성취','비교','자기계발','모르겠음'];
+const WINT=['업무','배움','어려운 실행','좋은 피드백','숫자 성과','자랑'];
+const LV=['','조금','목표만큼','목표 이상'];
+
+/* growth game: XP is derived from records, never goes down */
+const TITLES=['씨앗','새싹','떡잎','줄기','어린 나무','가지 뻗는 나무','꽃 핀 나무','열매 맺는 나무','큰 나무','작은 숲'];
+const ttl=L=>TITLES[Math.ceil(L/10)-1];
+const HXP=[0,3,5,8];
+const hasRec=D=>!!D&&((D.wins||[]).length+(D.moods||[]).length+Object.keys(D.habits||{}).length>0);
+const dayXP=D=>{let x=0;(D.wins||[]).forEach(w=>x+=10+(w.tid?5:0));Object.values(D.habits||{}).forEach(l=>x+=HXP[l]||0);return x+Math.min((D.moods||[]).length,3)*2};
+const weekStart=d=>addDays(d,-((pd(d).getDay()+6)%7));
+const hsh=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return h};
+const DQ=[
+  ['할 일 하나 완료하기',10,D=>(D.wins||[]).some(w=>w.tid)],
+  ['습관 하나 체크하기',5,D=>Object.keys(D.habits||{}).length>0],
+  ['기분 한 번 기록하기',5,D=>(D.moods||[]).length>0],
+  ['계획에 없던 성취 하나 기록하기',10,D=>(D.wins||[]).some(w=>!w.tid&&!w.pool)],
+  ['습관 하나를 목표만큼 하기',8,D=>Object.values(D.habits||{}).some(l=>l>=2)],
+  ['오늘 한 것 3개 채우기',15,D=>(D.wins||[]).length>=3],
+  ['감정 원인까지 골라서 기록하기',5,D=>(D.moods||[]).some(m=>(m.tags||[]).length)],
+  ['추천받은 일 하나 해보기',8,D=>(D.wins||[]).some(w=>w.pool)]
+];
+const dailyQ=d=>DQ.map((q,i)=>[hsh(d+'q'+i),q]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);
+function weekQ(wk){let rec=0,hab=0,done=0,free=0;for(let i=0;i<7;i++){const D=days[addDays(wk,i)];if(!D)continue;if(hasRec(D))rec++;hab+=Object.keys(D.habits||{}).length;(D.wins||[]).forEach(w=>{if(w.tid)done++;else if(!w.pool)free++})}
+  return [['이번 주 4일 기록하기',rec,4],['습관 체크 10번',hab,10],['할 일 5개 완료',done,5],['계획에 없던 성취 3개',free,3]]}
+function stats(){
+  const ds=Object.keys(days).filter(d=>hasRec(days[d])).sort();
+  const RPG=rpgRecords(ds);
+  let xp=0,prev=null,back=0,wins=0,habitN=0,moodN=0;const per={},area={},weeks=new Set(),pw={};
+  for(const d of ds){const D=days[d];let x=dayXP(D)+RPG.bonusByDay[d];
+    if(prev&&diff(prev,d)>=3){x+=20;back++}prev=d;
+    if(dailyQ(d).every(q=>q[2](D)))x+=15;
+    per[d]=x;xp+=x;wins+=D.wins.length;habitN+=Object.keys(D.habits||{}).length;moodN+=(D.moods||[]).length;weeks.add(weekStart(d));
+    D.wins.forEach(w=>{if(w.pid)pw[w.pid]=(pw[w.pid]||0)+1;const p=core.projects.find(p=>p.id===w.pid);const a=p?(p.area||p.name):'일상';area[a]=(area[a]||0)+10+(w.tid?5:0)})}
+  weeks.forEach(wk=>weekQ(wk).forEach(q=>{if(q[1]>=q[2])xp+=30}));
+  xp=Math.max(core.rpg.xpFloor,Math.round(xp*10)/10);
+  const S={xp,per,back,rec:ds.length,wins,habitN,moodN,area,pw,...RPG,...lvl(xp)};
+  S.achievements=achievements(S);
+  const cls=core.rpg.cls||'novice';
+  const weapon=Math.max(cls==='novice'?wins:RPG.classWins[cls]||0,core.rpg.weaponBest[cls]||0);
+  const counts=[weapon,RPG.steps,moodN,habitN,RPG.planned,ds.length,S.achievements.filter(([, ,v,n])=>v>=n).length,back];
+  S.gear=GEAR.map(([, ,thresholds],i)=>gradeFor(counts[i],thresholds));
+  return S;
+}
+function drawTree(L,fruit){
+  const s=Math.ceil(L/10),g='var(--grow)',G=165;let r=7*s+1,h='';
+  h+=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient></defs><rect width="320" height="200" fill="url(#sky)"/><circle cx="268" cy="44" r="20" fill="var(--sun)"/><circle cx="268" cy="44" r="30" fill="var(--sun)" fill-opacity=".18"/>`;
+  h+=`<path d="M-10 172 Q90 140 190 160 T330 150 V200 H-10Z" fill="var(--hill2)"/><path d="M-10 178 Q160 150 330 176 V200 H-10Z" fill="var(--hill)"/><ellipse cx="160" cy="${G+3}" rx="${14+s*5}" ry="5" fill="#000" fill-opacity=".12"/>`;
+  if(s>=10)[[70,.55],[250,.45]].forEach(([x,k])=>{h+=`<rect x="${x-3}" y="${G-34*k-14}" width="6" height="${34*k+14}" rx="3" fill="#7a5233"/><circle cx="${x}" cy="${G-34*k-22}" r="${40*k}" fill="${g}" fill-opacity=".8"/>`});
+  if(s===1)h+=`<ellipse cx="160" cy="${G-2}" rx="7" ry="5" fill="#9b6a3e"/><path d="M157 ${G-6} q3 -4 6 0" stroke="#c08a55" stroke-width="1.5" fill="none"/>`;
+  else if(s<=3){const k=s===2?1:1.6;h+=`<path d="M160 ${G} V${G-14*k}" stroke="${g}" stroke-width="${3*k}" stroke-linecap="round"/><path d="M160 ${G-12*k} c-12 0 -17 -7 -17 -14 10 0 17 5 17 14z M160 ${G-12*k} c12 0 17 -7 17 -14 -10 0 -17 5 -17 14z" fill="${g}"/>`}
+  else{const th=18+s*8,tw=4+s*1.3,top=G-th,R=10+s*4;
+    h+=`<path d="M${160-tw/2} ${G} L${160-tw/3} ${top} L${160+tw/3} ${top} L${160+tw/2} ${G}Z" fill="#7a5233"/><path d="M160 ${G} L${160+tw/3} ${top} L${160+tw/2} ${G}Z" fill="#000" fill-opacity=".15"/>`;
+    const C=[[0,0,1],[-R*.75,R*.35,.72],[R*.75,R*.35,.72]];if(s>=6)C.push([0,-R*.55,.72],[-R*.5,-R*.2,.6],[R*.5,-R*.2,.6]);
+    C.forEach(([x,y,k])=>h+=`<circle cx="${160+x}" cy="${top+y}" r="${R*k}" fill="${g}"/>`);
+    h+=`<circle cx="${160-R*.3}" cy="${top-R*.35}" r="${R*.45}" fill="#fff" fill-opacity=".16"/>`;
+    let sd=L*97+13;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+    if(s>=7)for(let i=0;i<9;i++){const a=rnd()*6.28,d=rnd()*R*.95;h+=`<circle cx="${160+Math.cos(a)*d}" cy="${top+Math.sin(a)*d*.8}" r="3" fill="#ffc1d6"/>`}
+    if(s>=8)for(let i=0;i<Math.min(fruit,14);i++){const a=rnd()*6.28,d=rnd()*R*.9;h+=`<circle cx="${160+Math.cos(a)*d}" cy="${top+Math.sin(a)*d*.8+4}" r="4.5" fill="#ff8a3d"/>`}}
+  return h;
+}
+const MEDAL=c=>`<svg viewBox="0 0 40 40" width="44" height="44" aria-hidden="true"><path d="M12 2h7l-3 12zM21 2h7l-4 12z" fill="#e8553d"/><circle cx="20" cy="25" r="12" fill="${c}"/><circle cx="20" cy="25" r="8.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/><path d="M20 19.4l1.7 3.5 3.8.5-2.8 2.6.7 3.8-3.4-1.8-3.4 1.8.7-3.8-2.8-2.6 3.8-.5z" fill="#fff"/></svg>`;
+
+
+const CHECK='<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="var(--grow)"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const sprout=l=>{const g='var(--grow)';let s=`<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><path d="M6 34h28" stroke="currentColor" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>`;
+if(!l)s+=`<circle cx="20" cy="31" r="3" fill="currentColor" fill-opacity=".4"/>`;
+if(l===1)s+=`<path d="M20 34v-8" stroke="${g}" stroke-width="2.4" stroke-linecap="round"/><path d="M20 27c-5 0-7-3-7-6 4 0 7 2 7 6zM20 27c5 0 7-3 7-6-4 0-7 2-7 6z" fill="${g}"/>`;
+if(l===2)s+=`<path d="M20 34V15" stroke="${g}" stroke-width="2.4" stroke-linecap="round"/><path d="M20 28c-6 0-9-3-9-7 5 0 9 2 9 7zM20 24c6 0 9-3 9-7-5 0-9 2-9 7zM20 19c-4 0-6-3-6-6 3 0 6 2 6 6z" fill="${g}"/>`;
+if(l===3)s+=`<path d="M20 34V21" stroke="${g}" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="14" r="9" fill="${g}"/><circle cx="13.5" cy="19" r="6" fill="${g}"/><circle cx="26.5" cy="19" r="6" fill="${g}"/><circle cx="17" cy="10" r="3" fill="#fff" fill-opacity=".28"/>`;
+return s+'</svg>'};
+
+function starter(){
+  const t=td(),mk=(title,pid,mins,en,due)=>({id:nid(),title,pid,mins,en,due:due!=null?addDays(t,due):null,created:t,sample:true});
+  return {name:'',lastVisit:null,sample:true,inbox:[],
+    projects:[['p1','해외 대학원 진학','학업','진행 중'],['p2','다이어트·체력','건강','진행 중'],['p3','하면한다영','창작','진행 중'],['p4','어학 역량 강화','외국어','준비 중'],['p5','결혼 준비','결혼','준비 중'],['p6','Underline','개인 브랜드','구상 중']].map(([id,name,area,status])=>({id,name,area,status,sample:true})),
+    tasks:[mk('관심 있는 대학원 홈페이지 하나 열어보기','p1',2,'lie'),mk('지원 마감일 확인하기','p1',3,'lie'),mk('지원 요건 저장하기','p1',5,'sit'),mk('SOP 소재 3개 메모','p1',20,'focus'),mk('추천서 부탁 메일 쓰기','p1',15,'sit',4),mk('영어 듣기 15분','p4',15,'lie'),mk('누워서 스트레칭 1분','p2',1,'lie'),mk('산책 10분','p2',10,'move'),mk('다음 에피소드 아이디어 메모','p3',5,'lie')],
+    habits:[['h1','공부','5분'],['h2','스트레칭','1분'],['h3','움직이기','5분'],['h4','식생활','사진 한 장'],['h5','자기 기록','감정 한 번']].map(([id,name,goal])=>({id,name,goal}))};
+}
+const CORE_LISTS=['projects','tasks','habits','inbox','attractions','sessions'];
+const norm=c=>{for(const k of CORE_LISTS)if(!Array.isArray(c[k]))c[k]=[];c.rpg=normalizeRpg(c.rpg);return c};
+
+let core=norm(starter()),days={},mode='init',col=null,view='today',curTime=15,skip=0,cur=null,moodOpen=false,welcome=0,tEnd=0,tInt=null;
+const open=new Set();
+const day=d=>days[d]||(days[d]={date:d,habits:{},moods:[],wins:[],status:null});
+const pname=id=>(core.projects.find(p=>p.id===id)||{}).name||'';
+
+/* saving: one write at a time per document */
+const dirty={},busy={},tmr={};
+function persist(key){if(mode==='init')return;trackChanges(key);dirty[key]=1;clearTimeout(tmr[key]);if(mode==='local')flush(key);else tmr[key]=setTimeout(()=>flush(key),600)}
+const saveCore=()=>persist('core'),saveDay=(d=td())=>persist('day-'+d);
+async function flush(key){
+  if(busy[key]||!dirty[key])return;dirty[key]=0;busy[key]=1;
+  let retry=false;
+  try{
+    if(mode==='db'){const body=key==='core'?core:days[key.slice(4)];await col.doc(key).set(clone(body))}
+    else localStorage.setItem('selfapp-v1',JSON.stringify({core,days}));
+    note(mode==='db'?'저장됨 · 나만 볼 수 있어요':'이 기기에만 저장 중');
+  }catch(e){
+    retry=true;
+    const c=e&&e.code;
+    if(c==='unavailable'){dirty[key]=1;setTimeout(()=>flush(key),1200+Math.random()*1500)}
+    else note((c==='quota_exceeded'||e?.name==='QuotaExceededError')?'저장 공간이 가득 찼어요':'저장하지 못했어요. 잠시 뒤 다시 시도돼요');
+    if(mode==='db'&&c!=='unavailable'&&c!=='invalid_argument'&&c!=='revoked'){dirty[key]=1;setTimeout(()=>flush(key),5000)}
+  }
+  busy[key]=0;if(dirty[key]&&!retry)flush(key);
+}
+const note=t=>{$('#note').textContent=t};
+let toastT;
+function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,1800)}
+
+/* loading */
+async function boot(){
+  let db=null,id=null;
+  try{if(window.claude&&claude.use){const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);db=d;if(u)id=await u.id()}}catch(e){}
+  if(mode!=='init')return;
+  if(!db||!id){startLocal();return}
+  col=db.collection('data/users/'+id);
+  const from=addDays(td(),-45);
+  const slow=setTimeout(()=>{$('#loadMsg').textContent='연결이 늦어요. 조금 더 기다리거나, 이번엔 이 기기에만 저장할 수 있어요.';$('#localBtn').hidden=false},10000);
+  try{
+    const [cs,qs]=await Promise.all([col.doc('core').get(),col.where('date','>=','2000-01-01').limit(1000).get()]);
+    clearTimeout(slow);
+    if(mode!=='init')return;
+    if(cs.exists)core=norm(clone(cs.data()));
+    qs.docs.forEach(d=>{const x=d.data();if(x&&x.date)days[x.date]=clone(x)});
+    mode='db';ready();note('저장됨 · 나만 볼 수 있어요');
+    col.doc('core').onSnapshot(s=>{if(!s.exists||s.metadata.hasPendingWrites||dirty.core||busy.core)return;core=norm(clone(s.data()));snapshot('core');render()},()=>{});
+    col.where('date','>=',from).onSnapshot(q=>{q.docs.forEach(d=>{const x=d.data();if(!x||!x.date)return;const k='day-'+x.date;if(dirty[k]||busy[k]||d.metadata.hasPendingWrites)return;days[x.date]=clone(x);snapshot(k)});render()},()=>{});
+  }catch(e){clearTimeout(slow);if(mode==='init')startLocal()}
+}
+function startLocal(){
+  try{const s=JSON.parse(localStorage.getItem('selfapp-v1')||'null');if(s&&s.core){core=norm(s.core);days=s.days||{}}}catch(e){}
+  mode='local';ready();note('이 기기에만 저장 중');
+}
+function ready(){
+  snapshot('core');Object.keys(days).forEach(d=>snapshot('day-'+d));
+  $('#load').hidden=true;
+  const t=td(),last=core.lastVisit;
+  if(last!==t){
+    let moved=0;
+    core.tasks.forEach(x=>{if(!x.preset&&!x.done&&!x.arch&&x.due&&x.due<t){x.arch=true;moved++}});
+    const cut=addDays(t,-60);core.tasks=core.tasks.filter(x=>!(x.done&&x.doneAt&&x.doneAt<cut));
+    if(last&&diff(last,t)>=3)welcome={moved};
+    core.lastVisit=t;saveCore();
+  }
+  render();
+}
+
+/* rendering */
+function cands(){
+  const D=day(td()),s=D.status;if(!s)return[];
+  const ts=core.tasks.filter(x=>!x.done&&!x.arch&&OK[s].includes(x.en)&&(curTime>=60||x.mins<=curTime))
+    .sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:a.mins-b.mins);
+  return [...ts.slice(0,3),...POOL[s].map(title=>({pool:true,title,mins:Math.min(curTime,10)}))];
+}
+function renderToday(){
+  const t=td(),D=day(t);
+  $('#stateChips').innerHTML=STATES.map(([k,l])=>`<button class="chip" data-act="state" data-v="${k}" aria-pressed="${D.status===k}">${statusIcon(k)}${l}</button>`).join('');
+  $('#timeChips').innerHTML=TIMES.map(n=>`<button class="chip" data-act="time" data-v="${n}" aria-pressed="${curTime===n}">${n===60?'1시간+':n+'분'}</button>`).join('');
+  const L=cands();cur=L.length?L[skip%L.length]:null;
+  const P=$('#pick');
+  const pickArt=D.wins.length?'pose-achieve':D.status==='none'?'pose-blanket':'front';
+  const pickImage=character(pickArt,'pick-char',74);
+  if(!D.status){P.innerHTML=`${pickImage}<p class="q">지금 이거 하나만 해볼까?</p><h2>위에서 지금 상태를 하나 골라줘</h2><p class="meta">상태와 시간에 맞는 일 하나만 골라줄게.</p>`}
+  else{
+    const rest=D.status==='none';
+    P.innerHTML=`${pickImage}<p class="q">${rest?'쉬는 것도 괜찮은 선택이야.':'지금 이거 하나만 해볼까?'}</p>${cur&&cur.pid?`<span class="proj">${esc(pname(cur.pid))}</span>`:''}<h2>${esc(cur.title)}</h2><p class="meta">${cur.pool?'추천':'내 할 일'} · 예상 ${cur.mins}분${cur.due?` · 마감 ${esc(dlabel(cur.due))}`:''}</p>${tInt?'<p class="tm" id="tm"></p>':''}<div class="acts"><button class="go" data-act="${tInt?'stop':'start'}">${tInt?'멈추기':'시작하기'}</button><button class="alt" data-act="next">다른 거</button><button class="alt" data-act="complete">완료</button></div>`;
+    if(tInt)tick();
+  }
+  const W=D.wins;
+  const doneImage=$('#doneChar');
+  const doneArt=characterPath(W.length?'pose-achieve':'pose-blanket');
+  if(doneImage.getAttribute('src')!==doneArt)doneImage.src=doneArt;
+  doneImage.hidden=false;
+  $('#doneCnt').textContent=W.length?`벌써 ${W.length}개나 했어요.`:'아직 없어도 괜찮아요.';
+  $('#doneList').innerHTML=W.map((w,i)=>`<li>${CHECK}<span>${esc(w.text)}${w.pid?`<small>${esc(pname(w.pid))}</small>`:''}</span><button class="x" data-act="unwin" data-v="${i}" aria-label="지우기">×</button></li>`).join('');
+  $('#habits').innerHTML=core.habits.map(h=>{const l=D.habits[h.id]||0;return `<button class="hb" data-act="habit" data-v="${esc(h.id)}" ${l?'data-on':''} aria-label="${esc(h.name)} ${LV[l]||'안 함'}">${sprout(l)}<b>${esc(h.name)}</b><i>${l?LV[l]:esc(h.goal)}</i><i>30일 중 ${cnt30(h.id)}일</i></button>`}).join('');
+  const lm=D.moods[D.moods.length-1];
+  $('#faces').innerHTML=[1,2,3,4,5].map(m=>`<button class="face" data-act="mood" data-v="${m}" aria-label="${MOODL[m]}" aria-pressed="${!!(moodOpen&&lm&&lm.m===m)}">${face(m)}<span>${MOODL[m]}</span></button>`).join('');
+  $('#moodMore').hidden=!(moodOpen&&lm);
+  if(moodOpen&&lm){
+    $('#moodEn').innerHTML=ENLV.map((l,i)=>`<button class="chip" data-act="men" data-v="${i}" aria-pressed="${lm.e===i}">${energyIcon(i)}에너지 ${l}</button>`).join('');
+    $('#moodTags').innerHTML=TAGS.map(g=>`<button class="chip" data-act="mtag" data-v="${g}" aria-pressed="${(lm.tags||[]).includes(g)}">${g}</button>`).join('');
+  }
+  const due=core.tasks.filter(x=>!x.done&&!x.arch&&x.due&&diff(t,x.due)<=7&&(!x.preset||x.due>=t)).sort((a,b)=>a.due<b.due?-1:1);
+  $('#dueBox').hidden=!due.length;
+  $('#dueList').innerHTML=due.map(x=>{const n=diff(t,x.due);return `<li><b style="white-space:nowrap;color:${n<=1?'var(--warn)':'var(--ind)'}">${n>0?'D-'+n:n<0?'D+'+(-n):'D-day'}</b><span>${esc(x.title)}</span><button class="x" data-act="tdone" data-v="${esc(x.id)}" aria-label="완료">✓</button></li>`}).join('');
+  $('#closing').textContent=W.length?`오늘 한 것 ${W.length}개. 그래도 오늘은 이만큼 했다.`:'오늘은 쉬어가는 날이어도 괜찮아.';
+  $('#welcome').hidden=!welcome;
+  if(welcome)$('#welTxt').textContent=`밀린 기록은 신경 쓰지 말고 오늘부터 다시 시작하자.${welcome.moved?` 기한이 지난 할 일 ${welcome.moved}개는 보관함에 넣어뒀어.`:''}`;
+}
+function cnt30(hid){let n=0;for(let i=0;i<30;i++){const D=days[addDays(td(),-i)];if(D&&D.habits&&D.habits[hid])n++}return n}
+function taskLi(x,arch){return `<li>${arch?'':`<button class="ck" data-act="tdone" data-v="${esc(x.id)}" aria-label="완료"></button>`}<span>${esc(x.title)} <small class="sm">${x.mins}분 · ${ENL[x.en]||''}${x.due?' · ~'+esc(dlabel(x.due)):''}</small></span>${arch?`<button class="btn ghost" data-act="unarch" data-v="${esc(x.id)}">다시 꺼내기</button>`:''}<button class="x" data-act="tdel" data-v="${esc(x.id)}" aria-label="삭제">×</button></li>`}
+function renderProj(){
+  const act=core.projects.filter(p=>p.status==='진행 중').length;
+  $('#projNote').innerHTML=`진행 중 ${act}개 · 3개 이하로 두는 게 좋아요${act>3?' <span class="warn">지금은 조금 많아요</span>':''}`;
+  $('#sampleBox').hidden=!core.sample;
+  const live=core.tasks.filter(x=>!x.done&&!x.arch);
+  const card=p=>{const ts=live.filter(x=>x.pid===p.id),dn=core.tasks.filter(x=>x.done&&x.pid===p.id).length;
+    return `<details class="pj" data-id="${esc(p.id)}" ${open.has(p.id)?'open':''}><summary><h3>${esc(p.name)}</h3><span class="sm">${esc(p.area||'')}${p.area?' · ':''}남은 할 일 ${ts.length}개 · 완료 ${dn}개</span>${ts[0]?`<span style="font-size:15px">다음: ${esc(ts[0].title)}</span>`:''}</summary><div class="body"><select data-act="pstat" data-v="${esc(p.id)}" aria-label="상태">${PSTAT.map(s=>`<option ${s===p.status?'selected':''}>${s}</option>`).join('')}</select><ul class="tl">${ts.map(x=>taskLi(x)).join('')}</ul><div class="row" style="flex-wrap:wrap"><button class="btn" data-act="addtask" data-v="${esc(p.id)}">할 일 추가</button><button class="btn ghost" data-act="pdel" data-v="${esc(p.id)}">프로젝트 삭제</button></div></div></details>`};
+  let h='';
+  for(const s of PSTAT){const ps=core.projects.filter(p=>p.status===s);if(ps.length)h+=`<p class="grp">${s}</p>`+ps.map(card).join('')}
+  const loose=live.filter(x=>!x.pid||!core.projects.some(p=>p.id===x.pid));
+  if(loose.length)h+=`<p class="grp">프로젝트 없는 할 일</p><ul class="tl">${loose.map(x=>taskLi(x)).join('')}</ul>`;
+  $('#projList').innerHTML=h||'<p class="sm">아직 프로젝트가 없어요. 아래에서 하나 만들어 보세요.</p>';
+  const ar=core.tasks.filter(x=>x.arch&&!x.done);
+  $('#archList').innerHTML=ar.length?ar.map(x=>taskLi(x,1)).join(''):'<li class="sm" style="padding:10px 12px">비어 있어요.</li>';
+}
+function renderHist(S){
+  const t=td(),st=addDays(weekStart(t),-77);let hd=0,hx=0,cells='';
+  for(let i=0;i<84;i++){const d=addDays(st,i),x=S.per[d]||0;if(d<=t&&x){hd++;hx+=x}
+    const l=d>t?'fut':x>=60?'l4':x>=35?'l3':x>=15?'l2':x>0?'l1':'';cells+=`<span class="hc ${l}${d===t?' now':''}" title="${esc(dlabel(d))} · ${fmtXP(x)} XP"></span>`}
+  $('#heat').innerHTML=cells;
+  $('#heatTitle').textContent=`최근 12주 동안 ${hd}일 기록, ${fmtXP(hx)} XP를 모았어요`;
+  const wk=weekStart(t),W=[];for(let i=7;i>=0;i--){const w=addDays(wk,-7*i);let x=0;for(let j=0;j<7;j++)x+=S.per[addDays(w,j)]||0;W.push([w,x])}
+  const mx=Math.max(1,...W.map(w=>w[1]));
+  $('#wkBars').innerHTML=W.map(([w,x])=>{const p=pd(w);return `<div class="bar"><span>${w===wk?'이번 주':`${p.getMonth()+1}/${p.getDate()}주`}</span><div><i style="width:${x/mx*100}%;background:${w===wk?'var(--sun)':'var(--grow)'}"></i></div><em>${fmtXP(x)}</em></div>`}).join('');
+  const attractionsByDay=new Map();
+  for(const x of core.attractions){
+    if(x.archived)continue;
+    if(!attractionsByDay.has(x.date))attractionsByDay.set(x.date,[]);
+    attractionsByDay.get(x.date).push(x);
+  }
+  let h='';
+  for(let i=0;i<30;i++){const d=addDays(td(),-i),D=days[d],attractions=attractionsByDay.get(d)||[];const has=D&&((D.wins||[]).length||(D.moods||[]).length||Object.keys(D.habits||{}).length);
+    h+=`<div class="day"><b>${i?esc(dlabel(d)):'오늘'}</b><div>${has?`${D.moods.length?`<div class="mf">${D.moods.slice(-6).map(m=>face(m.m,24)).join('')}</div>`:''}<p>${D.wins.length?`한 일 ${D.wins.length}개 · ${esc(D.wins.slice(0,3).map(w=>w.text).join(', '))}`:'한 일 기록 없음'}</p><p class="sm">습관 ${Object.keys(D.habits).length}개${D.moods.some(m=>m.note)?' · 메모: '+esc(D.moods.filter(m=>m.note).map(m=>m.note).join(' / ')):''}</p>`:attractions.length?'':'<p class="sm">미기록</p>'}${attractions.map(x=>`<p>끌림 · ${esc(x.text)}</p>`).join('')}</div></div>`}
+  $('#histList').innerHTML=h;
+  $('#inboxList').innerHTML=core.inbox.some(x=>!x.archived)?core.inbox.filter(x=>!x.archived).map(x=>`<li><span>${esc(x.text||(x.audioId?'음성 녹음':''))}</span><button class="btn ghost" data-act="totask" data-v="${esc(x.id)}">할 일로</button><button class="x" data-act="ibdel" data-v="${esc(x.id)}" aria-label="삭제">×</button></li>`).join(''):`<li class="sm empty-note">${character('pose-blanket','empty-char',44)}<span>비어 있어요. 오늘 탭의 메모나 + 버튼으로 담을 수 있어요.</span></li>`;
+}
+function achievements(S){
+  const pdone=core.projects.filter(p=>p.status==='완료').length,G='#f2b705',B='#5b7cfa',N='#2fae74',R='#ff7a59';
+  return [['첫걸음','처음 기록하기',S.rec,1,B],['해낸 사람','한 일 10개',S.wins,10,G],['꾸준한 손','한 일 50개',S.wins,50,G],['백 개의 발자국','한 일 100개',S.wins,100,G],['성실의 증거','한 일 300개',S.wins,300,G],['새싹 돌보기','습관 체크 30번',S.habitN,30,N],['정원사','습관 체크 100번',S.habitN,100,N],['마음 일기','감정 기록 30번',S.moodN,30,R],['일주일','기록한 날 7일',S.rec,7,B],['한 달','기록한 날 30일',S.rec,30,B],['백일','기록한 날 100일',S.rec,100,B],['돌아온 사람','쉬었다 다시 시작',S.back,1,R],['다시 일어서기','다시 시작 5번',S.back,5,R],['퀘스트 클리어','프로젝트 하나 완료',pdone,1,G],...TIERS.slice(1).map((title,i)=>[title+' 전직',title+' 달성',core.rpg.tier,i+1,N])];
+}
+function renderMe(S){
+  renderRpg(S);
+  const t=td(),m0=t.slice(0,8)+'01',D=day(t);let wm=0,rec=0,ms=[],tags={};
+  for(let i=44;i>=0;i--){const d=addDays(t,-i),X=days[d];
+    if(d>=m0&&X)wm+=(X.wins||[]).length;
+    if(i<30&&hasRec(X)){rec++;(X.moods||[]).forEach(m=>{ms.push(m.m);(m.tags||[]).forEach(g=>tags[g]=(tags[g]||0)+1)})}}
+  const avg=ms.length?(ms.reduce((a,b)=>a+b,0)/ms.length).toFixed(1):'-';
+  let wkWins=0;const wk=weekStart(t);for(let j=0;j<7;j++)wkWins+=((days[addDays(wk,j)]||{}).wins||[]).length;
+  $('#treeSvg').innerHTML=drawTree(S.L,wkWins);
+  $('#lvTitle').textContent=`Lv ${S.L} · ${ttl(S.L)}`;
+  $('#xpFill').style.width=(S.into/S.need*100)+'%';
+  $('#xpTxt').textContent=`${S.L===100?'MAX':`다음 레벨까지 ${fmtXP(S.need-S.into)} XP`} · 지금까지 모은 XP ${fmtXP(S.xp)}`;
+  const dq=dailyQ(t);
+  $('#dq').innerHTML=dq.map(([q,x,f])=>{const ok=f(D);return `<li ${ok?'data-done':''}>${ok?CHECK:'<i class="ring"></i>'}<span>${q}</span><b>+${x}</b></li>`}).join('');
+  const all=dq.every(q=>q[2](D));
+  $('#dqBonus').textContent=all?'오늘의 퀘스트를 모두 끝냈어요! 보너스 15 XP를 받았어요.':'셋 다 하면 보너스 15 XP. 하나만 해도 충분해요.';
+  $('#wkRange').textContent=`· ${dlabel(wk)} ~ ${dlabel(addDays(wk,6))}`;
+  $('#wq').innerHTML=weekQ(wk).map(([q,v,n])=>`<div class="qb" ${v>=n?'data-done':''}><span>${q}${v>=n?' · +30 XP 획득':''}</span><em>${Math.min(v,n)}/${n}</em><div class="trk"><i style="width:${Math.min(v/n,1)*100}%"></i></div></div>`).join('');
+  const live=core.tasks.filter(x=>!x.done&&!x.arch),act=core.projects.filter(p=>p.status==='진행 중');
+  $('#mq').innerHTML=act.length?act.map(p=>{const dn=S.pw[p.id]||0,left=live.filter(x=>x.pid===p.id).length,tot=dn+left;return `<div class="qb" ${tot&&!left?'data-done':''}><span>${esc(p.name)}</span><em>${dn}/${tot} 단계</em><div class="trk"><i style="width:${tot?dn/tot*100:0}%"></i></div></div>`}).join(''):'<p class="sm" style="margin:0">진행 중인 프로젝트가 없어요.</p>';
+  const ar=Object.entries(S.area).sort((a,b)=>b[1]-a[1]).slice(0,6),amx=Math.max(1,...ar.map(a=>a[1]));
+  $('#areas').innerHTML=ar.length?ar.map(([a,x])=>`<div class="qb"><span>${esc(a)}</span><em>Lv ${Math.floor(Math.sqrt(x/25))+1} · ${x} XP</em><div class="trk"><i style="width:${x/amx*100}%;background:var(--grow)"></i></div></div>`).join(''):'<p class="sm" style="margin:0">한 일을 기록하면 프로젝트 분야별로 능력치가 쌓여요.</p>';
+  $('#badges').innerHTML=S.achievements.map(([n,d,v,tg,c])=>`<div class="bd" ${v>=tg?'':'data-lock'}>${MEDAL(c)}<b>${n}</b><span>${v>=tg?d:`${d} · ${Math.min(v,tg)}/${tg}`}</span></div>`).join('');
+  $('#figs').innerHTML=[[wm+'개','이번 달 해낸 일'],[rec+'일','최근 30일 기록한 날'],[avg,'최근 30일 평균 기분 (5점)'],[S.back+'번','쉬었다가 다시 시작']].map(([b,s])=>`<div class="fg"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#hbars').innerHTML=core.habits.map(h=>{const n=cnt30(h.id);return `<div class="bar"><span>${esc(h.name)}</span><div><i style="width:${n/30*100}%"></i></div><em>${n}일</em></div>`}).join('');
+  const top=Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  $('#topTags').textContent=top.length?top.map(([g,n])=>`${g} ${n}회`).join(' · '):'감정을 기록할 때 원인을 고르면 여기에 모여요.';
+  const ni=$('#nameIn');if(document.activeElement!==ni)ni.value=core.name||'';
+  $('#storeInfo').textContent=mode==='db'?'현재 연결된 저장 공간에 글 기록을 저장해요.':'지금은 이 브라우저에 글 기록을 저장해요.';
+}
+function render(){
+  $('#today').textContent=dlabel(td());
+  const n=core.name?core.name+', ':'';
+  $('#hello').textContent=welcome?`${n}오랜만이야!`:`${n}오늘은 어때?`;
+  for(const v of ['today','proj','hist','me'])$('#v-'+v).hidden=v!==view;
+  document.querySelectorAll('.tab').forEach(b=>{if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  const S=stats();
+  $('#lvChip').textContent=`Lv ${S.L} ${jobName(core.rpg.cls,core.rpg.tier,core.rpg.path)}`;
+  $('#rpgSticker').src=rpgArt(currentArt());
+  if(mode!=='init')rememberRpg(S);
+  ({today:renderToday,proj:renderProj,hist:renderHist,me:renderMe})[view](S);
+  renderV2();
+}
+function tick(){const el=$('#tm');if(!el)return;const r=tEnd-Date.now();if(r<=0){clearInterval(tInt);tInt=null;render();toast('시간 끝! 한 만큼 완료를 눌러요');return}el.textContent=pad(Math.floor(r/60000))+':'+pad(Math.floor(r/1000)%60)}
+function flipCard(){const p=$('#pick');p.classList.remove('flip');void p.offsetWidth;p.classList.add('flip')}
+function stopT(){clearInterval(tInt);tInt=null}
+function doneTask(id){const x=core.tasks.find(y=>y.id===id);if(!x||x.done)return;x.done=true;x.doneAt=td();x.arch=false;day(td()).wins.push({id:nid(),t:Date.now(),text:x.title,pid:x.pid||null,tid:x.id});saveCore();saveDay()}
+
+/* sheet */
+let sh={k:'task',mins:5,en:'sit',m:0,e:null,tags:[],wt:null,pid:''};
+function openSheet(k='task',pid=''){sh={k,mins:5,en:'sit',m:0,e:null,tags:[],wt:null,pid};['tTitle','tDue','wText','mNote','memoText'].forEach(i=>$('#'+i).value='');$('#sheet').hidden=false;renderSheet();setTimeout(()=>{const f={task:'#tTitle',win:'#wText',memo:'#memoText'}[k];if(f)$(f).focus()},50)}
+function renderSheet(){
+  $('#seg').innerHTML=[['task','할 일'],['win','한 일'],['mood','감정'],['memo','메모']].map(([k,l])=>`<button type="button" data-act="seg" data-v="${k}" aria-pressed="${sh.k===k}">${l}</button>`).join('');
+  $('#fTask').hidden=sh.k!=='task';$('#fWin').hidden=sh.k!=='win';$('#fMood').hidden=sh.k!=='mood';$('#fMemo').hidden=sh.k!=='memo';
+  const sel=$('#tProj');sel.innerHTML='<option value="">없음</option>'+core.projects.filter(p=>!['완료','종료'].includes(p.status)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');sel.value=sh.pid;
+  $('#tMins').innerHTML=MINS.map(n=>`<button type="button" class="chip" data-act="smin" data-v="${n}" aria-pressed="${sh.mins===n}">${n}분</button>`).join('');
+  $('#tEn').innerHTML=ENER.map(([k,l])=>`<button type="button" class="chip" data-act="sen" data-v="${k}" aria-pressed="${sh.en===k}">${l}</button>`).join('');
+  $('#wType').innerHTML=WINT.map(w=>`<button type="button" class="chip" data-act="swt" data-v="${w}" aria-pressed="${sh.wt===w}">${w}</button>`).join('');
+  $('#mFaces').innerHTML=[1,2,3,4,5].map(m=>`<button type="button" class="face" data-act="sm" data-v="${m}" aria-label="${MOODL[m]}" aria-pressed="${sh.m===m}">${face(m)}</button>`).join('');
+  $('#mEn').innerHTML=ENLV.map((l,i)=>`<button type="button" class="chip" data-act="se" data-v="${i}" aria-pressed="${sh.e===i}">${energyIcon(i)}${l}</button>`).join('');
+  $('#mTags').innerHTML=TAGS.map(g=>`<button type="button" class="chip" data-act="stag" data-v="${g}" aria-pressed="${sh.tags.includes(g)}">${g}</button>`).join('');
+}
+const closeSheet=()=>{$('#sheet').hidden=true;showLevelNotice()};
+
+/* actions */
+const A={
+  tab:(b,v)=>{view=v;window.scrollTo(0,0);render()},
+  state:(b,v)=>{const D=day(td());D.status=D.status===v?null:v;skip=0;stopT();saveDay();render();flipCard()},
+  time:(b,v)=>{curTime=+v;skip=0;stopT();render();flipCard()},
+  next:()=>{skip++;stopT();render();flipCard()},
+  start:()=>{if(!cur)return;tEnd=Date.now()+cur.mins*60000;tInt=setInterval(tick,500);render()},
+  stop:()=>{stopT();render()},
+  complete:()=>{if(!cur)return;stopT();if(cur.pool){day(td()).wins.push({id:nid(),t:Date.now(),text:cur.title,pool:true});saveDay()}else doneTask(cur.id);toast('잘했어! 오늘 한 것에 넣었어');render();flipCard()},
+  unwin:(b,v)=>{const D=day(td()),w=D.wins[+v];if(!w)return;if(w.tid){const x=core.tasks.find(y=>y.id===w.tid);if(x){x.done=false;x.doneAt=null;saveCore()}}D.wins.splice(+v,1);saveDay();render()},
+  habit:(b,v)=>{const D=day(td()),l=((D.habits[v]||0)+1)%4;if(l)D.habits[v]=l;else delete D.habits[v];saveDay();render()},
+  mood:(b,v)=>{const D=day(td());D.moods.push({id:nid(),t:Date.now(),m:+v,tags:[]});moodOpen=true;saveDay();render()},
+  men:(b,v)=>{const D=day(td()),lm=D.moods[D.moods.length-1];if(!lm)return;lm.e=lm.e===+v?null:+v;saveDay();render()},
+  mtag:(b,v)=>{const D=day(td()),lm=D.moods[D.moods.length-1];if(!lm)return;lm.tags=lm.tags||[];const i=lm.tags.indexOf(v);i<0?lm.tags.push(v):lm.tags.splice(i,1);saveDay();render()},
+  tdone:(b,v)=>{doneTask(v);toast('완료! 오늘 한 것에 넣었어');render()},
+  tdel:(b,v)=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='삭제?';b.style.color='var(--warn)';b.style.fontSize='14px';return}core.tasks=core.tasks.filter(x=>x.id!==v);saveCore();render()},
+  unarch:(b,v)=>{const x=core.tasks.find(y=>y.id===v);if(x){x.arch=false;x.due=null;saveCore();render();toast('다시 꺼냈어요. 마감일은 지웠어요')}},
+  pdel:(b,v)=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 삭제';return}core.projects=core.projects.filter(p=>p.id!==v);core.tasks.forEach(x=>{if(x.pid===v)x.pid=''});saveCore();render()},
+  addtask:(b,v)=>openSheet('task',v),
+  clearsample:()=>{core.projects=core.projects.filter(p=>!p.sample);core.tasks=core.tasks.filter(x=>!x.sample);core.sample=false;saveCore();render();toast('예시를 지웠어요')},
+  totask:(b,v)=>{const x=core.inbox.find(y=>y.id===v);if(!x)return;core.tasks.push({id:nid(),title:x.text||'음성 녹음',pid:'',mins:5,en:'sit',due:null,created:td()});core.inbox=core.inbox.filter(y=>y.id!==v);saveCore();render();toast('할 일로 옮겼어요')},
+  ibdel:async(b,v)=>{
+    if(!confirm('이 기록을 지울까요?'))return;
+    const entry=core.inbox.find(x=>x.id===v);
+    try{if(entry?.audioId)await audioRequest('delete',entry.audioId)}
+    catch(e){toast('녹음 파일을 지우지 못했어요.');return}
+    core.inbox=core.inbox.filter(y=>y.id!==v);saveCore();render();
+  },
+  welclose:()=>{welcome=0;render()},
+  copy:async b=>{try{await navigator.clipboard.writeText(JSON.stringify(backupData()));toast('전체 기록을 복사했어요. 메모 앱 등에 붙여 두세요')}catch(e){toast('복사하지 못했어요')}},
+  golocal:()=>{if(mode==='init')startLocal()},
+  open:()=>openSheet('task'),
+  close:closeSheet,
+  seg:(b,v)=>{sh.k=v;renderSheet()},
+  smin:(b,v)=>{sh.mins=+v;renderSheet()},
+  sen:(b,v)=>{sh.en=v;renderSheet()},
+  swt:(b,v)=>{sh.wt=sh.wt===v?null:v;renderSheet()},
+  sm:(b,v)=>{sh.m=+v;renderSheet()},
+  se:(b,v)=>{sh.e=sh.e===+v?null:+v;renderSheet()},
+  stag:(b,v)=>{const i=sh.tags.indexOf(v);i<0?sh.tags.push(v):sh.tags.splice(i,1);renderSheet()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b,b.dataset.v,e)}});
+document.addEventListener('change',e=>{const s=e.target;if(s.dataset&&s.dataset.act==='pstat'){const p=core.projects.find(x=>x.id===s.dataset.v);if(p){p.status=s.value;saveCore();render()}}});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('pj')){d.open?open.add(d.dataset.id):open.delete(d.dataset.id)}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+const onSub=(id,fn)=>$(id).addEventListener('submit',e=>{e.preventDefault();if(mode==='init')return;fn()});
+onSub('#winForm',()=>{const v=$('#winIn').value.trim();if(!v)return;day(td()).wins.push({id:nid(),t:Date.now(),text:v});$('#winIn').value='';saveDay();render();toast('오늘의 성취로 남겼어요')});
+onSub('#memoForm',()=>{const v=$('#memoIn').value.trim();if(!v)return;core.inbox.unshift({id:nid(),text:v,t:Date.now()});$('#memoIn').value='';saveCore();render();toast('생각 보관함에 담았어요')});
+onSub('#projForm',()=>{const n=$('#pName').value.trim();if(!n)return;core.projects.push({id:nid(),name:n,area:$('#pArea').value.trim(),status:'구상 중'});$('#pName').value='';$('#pArea').value='';saveCore();render();toast('구상 중에 넣었어요. 시작할 때 상태를 바꿔요')});
+onSub('#fTask',()=>{const v=$('#tTitle').value.trim();if(!v){$('#tTitle').focus();return}core.tasks.push({id:nid(),title:v,pid:$('#tProj').value,mins:sh.mins,en:sh.en,due:$('#tDue').value||null,created:td()});saveCore();closeSheet();render();toast('할 일을 추가했어요')});
+onSub('#fWin',()=>{const v=$('#wText').value.trim();if(!v){$('#wText').focus();return}day(td()).wins.push({id:nid(),t:Date.now(),text:v,type:sh.wt});saveDay();closeSheet();render();toast('오늘의 성취로 남겼어요')});
+onSub('#fMood',()=>{if(!sh.m){toast('기분을 하나 골라줘');return}day(td()).moods.push({id:nid(),t:Date.now(),m:sh.m,e:sh.e,tags:sh.tags.slice(),note:$('#mNote').value.trim()});saveDay();closeSheet();render();toast('기록했어요')});
+onSub('#fMemo',()=>{const v=$('#memoText').value.trim();if(!v)return;core.inbox.unshift({id:nid(),text:v,t:Date.now()});saveCore();closeSheet();render();toast('생각 보관함에 담았어요')});
+let nT;$('#nameIn').addEventListener('input',e=>{clearTimeout(nT);nT=setTimeout(()=>{core.name=e.target.value.trim().slice(0,20);saveCore();$('#hello').textContent=`${core.name?core.name+', ':''}오늘은 어때?`},700)});
+let dayNow=td();setInterval(()=>{if(td()!==dayNow){dayNow=td();moodOpen=false;skip=0;render()}},60000);
+
+/* 끌림과 열정 실험 */
+const EXPERIMENTS={writing:'정의와 사회에 관한 글쓰기',mentoring:'멘토링',analysis:'독립 분석'};
+const SCORE_NAMES=['에너지','끌림','몰입','나다움'];
+const FIRST_DAY='2026-12-07', REVIEW_DAY='2026-12-20';
+const opt=(id,label)=>`<option value="${esc(id)}">${esc(label)}</option>`;
+const EMPTY=opt('','선택 안 함'), KEEP=opt('~','그대로 두기');
+const projectOpts=()=>core.projects.map(p=>opt(p.id,p.name)).join('');
+const moodOpts=()=>MOODL.slice(1).map((label,i)=>opt(i+1,label)).join('');
+const expOpts=Object.entries(EXPERIMENTS).map(([id,label])=>opt(id,label)).join('');
+const byRecent=(a,b)=>b.date.localeCompare(a.date)||b.t-a.t;
+function setOptions(selector,html){
+  const select=$(selector);
+  if(select.dataset.options===html)return;
+  const selected=select.dataset.options===undefined?null:select.value;
+  select.innerHTML=html;
+  select.dataset.options=html;
+  if(Array.from(select.options).some(o=>o.value===selected))select.value=selected;
+}
+function attractionCards(entries,dated=false){
+  return entries.map(x=>`<article class="v2-item"><p>${esc(x.text)}</p>
+    <p class="sm">${[dated?x.date:'',pname(x.pid),EXPERIMENTS[x.experiment]].filter(Boolean).map(esc).join(' · ')}</p></article>`).join('');
+}
+onSub('#attractionForm',()=>{
+  const text=$('#attractionText').value.trim();
+  if(!text)return;
+  core.attractions.push({id:nid(),date:td(),text,t:Date.now(),pid:$('#attractionProject').value,experiment:$('#attractionExperiment').value});
+  $('#attractionForm').reset();
+  saveCore();render();toast('마음이 움직였던 순간을 남겼어요.');
+});
+$('#attractionExperiment').innerHTML=EMPTY+expOpts;
+$('#sessionExperiment').innerHTML=expOpts;
+$('#scoreFields').innerHTML=SCORE_NAMES.map((name,i)=>`<label>${name}<select id="score${i}" required>
+  ${opt('','점수 선택')}${[1,2,3,4,5].map(n=>opt(n,n)).join('')}</select></label>`).join('');
+let sessionId='';
+function sessionStats(){
+  return Object.entries(EXPERIMENTS).map(([id,name])=>{
+    const items=core.sessions.filter(s=>s.experiment===id), count=items.length;
+    const sums=SCORE_NAMES.map((_,i)=>items.reduce((sum,s)=>sum+s.scores[i],0));
+    return {name,count,sums,total:sums.reduce((a,b)=>a+b,0),avg:sums.map(n=>count?n/count:0)};
+  });
+}
+function renderExperiment(){
+  const today=td(), reviewDay=today>=REVIEW_DAY;
+  $('#experimentDay').textContent=today<FIRST_DAY?'· 시작 전':`· ${Math.min(14,diff(FIRST_DAY,today)+1)}일차 / 14일`;
+  const groups=sessionStats();
+  $('#experimentProgress').innerHTML=groups.map(({name,count,avg})=>`<article class="v2-item"><b>${name} · ${count}회</b>
+    ${count?`<p class="sm">${SCORE_NAMES.map((label,i)=>label+' '+avg[i].toFixed(1)).join(' · ')}</p>`:''}</article>`).join('');
+  const ranked=groups.filter(x=>x.count).sort((a,b)=>
+    b.sums[1]*a.count-a.sums[1]*b.count||b.total*a.count-a.total*b.count||b.count-a.count);
+  $('#reviewTitle').textContent=reviewDay?'12/20 돌아보기':'12/20 돌아보기 · 미리 보기';
+  $('#reviewTitle').style.background=reviewDay?'color-mix(in srgb,var(--sun) 25%,transparent)':'';
+  $('#reviewBody').innerHTML=ranked.length?`<p><b>가장 끌린 실험</b><br>${ranked[0].name} · 끌림 평균 ${ranked[0].avg[1].toFixed(1)}</p>`+
+    groups.map(({name,count,avg})=>`<article class="v2-item"><b>${name}</b>${count?SCORE_NAMES.map((label,i)=>
+    `<div class="bar"><span>${label}</span><div><i style="width:${avg[i]*20}%;background:var(--ind)"></i></div><em>${avg[i].toFixed(1)}</em></div>`).join(''):'<p class="sm">아직 남긴 세션이 없어요.</p>'}</article>`).join(''):
+    '<p>아직 비교할 기록이 없어요. 마음이 움직일 때 한 번 남겨도 좋아요.</p>';
+  $('#sessionList').innerHTML=core.sessions.slice().sort(byRecent).map(s=>`<article class="v2-item">
+    <b>${EXPERIMENTS[s.experiment]}</b><p class="sm">${esc(s.date)} · ${SCORE_NAMES.map((label,i)=>label+' '+s.scores[i]).join(' · ')}</p>
+    ${s.note?`<p>${esc(s.note)}</p>`:''}<div class="v2-actions">
+    <button class="btn ghost" data-act="session" data-v="${esc(s.id)}">수정</button>
+    <button class="btn ghost" data-act="deleteSession" data-v="${esc(s.id)}">삭제</button></div></article>`).join('')||'<p class="sm">아직 남긴 세션이 없어요.</p>';
+}
+onSub('#sessionForm',()=>{
+  const s=core.sessions.find(s=>s.id===sessionId);
+  const fields={date:$('#sessionDate').value,experiment:$('#sessionExperiment').value,
+    scores:SCORE_NAMES.map((_,i)=>+$('#score'+i).value),note:$('#sessionNote').value.trim()};
+  if(!validDate(fields.date)||!Object.hasOwn(EXPERIMENTS,fields.experiment)||!fields.scores.every(n=>n>=1&&n<=5))return;
+  if(s)Object.assign(s,fields);
+  else core.sessions.push({id:nid(),t:Date.now(),...fields});
+  saveCore();$('#sessionDialog').close();render();toast('실험에서 느낀 점을 남겼어요.');
+});
+
+/* 마감 */
+const GRAD=[
+  ['sipa-aid','컬럼비아 SIPA 장학 마감','2026-12-20'],
+  ['sipa-final','컬럼비아 SIPA 최종 마감','2027-02-05'],
+  ['sais','Johns Hopkins SAIS MAIR','2027-01-07'],
+  ['fletcher','Tufts Fletcher MAIA','2027-01-10'],
+  ['msfs','Georgetown MSFS','2027-01-15']
+];
+function renderDeadlines(){
+  $('#allDueList').innerHTML=core.tasks.filter(x=>x.due).sort((a,b)=>a.due.localeCompare(b.due))
+    .map(x=>`<article class="v2-item"><b>${esc(x.title)}</b><p class="sm">${esc(x.due)}${pname(x.pid)?' · '+esc(pname(x.pid)):''}${x.done?' · 완료':x.arch?' · 보관함':''}</p>
+    <div class="v2-actions"><button class="btn ghost" data-act="editDue" data-v="${esc(x.id)}">수정</button>
+    <button class="btn ghost" data-act="deleteDue" data-v="${esc(x.id)}">삭제</button></div></article>`).join('')||'<p class="sm">등록된 마감이 없어요.</p>';
+}
+let deadlineId='';
+onSub('#deadlineForm',()=>{
+  const x=core.tasks.find(x=>x.id===deadlineId), title=$('#deadlineText').value.trim(), due=$('#deadlineDate').value;
+  if(!x||!title||!validDate(due))return;
+  Object.assign(x,{title,due});
+  saveCore();$('#deadlineDialog').close();render();
+});
+
+/* 기록 정리 */
+const selectedRecords=new Set();
+const groupKey=()=>$('#groupBy').value;
+const showArchived=()=>$('#archiveView').value==='archived';
+function allRecords(){
+  const entries=[
+    ...core.inbox.map(x=>({id:'memo:'+x.id,x,kind:x.source==='voice'?'음성 기록':'생각 보관함',date:ymd(new Date(x.t))})),
+    ...core.attractions.map(x=>({id:'attraction:'+x.id,x,kind:'끌림',date:x.date}))
+  ];
+  return entries.filter(({x})=>!!x.archived===showArchived()).sort((a,b)=>byRecent({...a,t:a.x.t},{...b,t:b.x.t}));
+}
+function recordGroup(x,key){
+  if(key==='mood')return MOODL[x.mood]?String(x.mood):'';
+  return pname(x.pid)?x.pid:'';
+}
+function renderSelection(){
+  $('#selectedCount').textContent=`선택한 기록 ${selectedRecords.size}개`;
+  $('#bulkForm button[type=submit],#bulkForm button:not([type]),#archiveAction').disabled=!selectedRecords.size;
+}
+function renderOrganize(){
+  const key=groupKey(), groups=new Map(), entries=allRecords();
+  setOptions('#bulkProject',KEEP+opt('','미분류')+projectOpts());
+  setOptions('#bulkMood',KEEP+opt('','미분류')+moodOpts());
+  setOptions('#bulkGroup',KEEP+opt('','미분류')+(key==='mood'?moodOpts():projectOpts()));
+  $('#archiveAction').textContent=showArchived()?'선택 기록 복원':'선택 기록 보관';
+  const visible=new Set(entries.map(e=>e.id));
+  for(const id of selectedRecords)if(!visible.has(id))selectedRecords.delete(id);
+  for(const entry of entries){
+    const id=recordGroup(entry.x,key);
+    if(!groups.has(id))groups.set(id,[]);
+    groups.get(id).push(entry);
+  }
+  $('#organizeList').innerHTML=Array.from(groups,([id,list])=>`<section class="v2"><h3>${esc(id?(key==='mood'?MOODL[id]:pname(id)):'미분류')}</h3>
+    ${list.map(({id,x,kind,date})=>`<article class="v2-item"><label class="record-choice">
+    <input type="checkbox" value="${esc(id)}" ${selectedRecords.has(id)?'checked':''}><span>${esc(x.text||'음성 녹음')}<br>
+    <small class="sm">${[date,kind,MOODL[x.mood],pname(x.pid)].filter(Boolean).map(esc).join(' · ')}</small></span></label>
+    ${x.audioId&&!x.archived?`<button class="btn ghost" data-act="voice">이 기기의 녹음 보기</button>`:''}</article>`).join('')}</section>`).join('')||
+    '<p class="sm">여기에 표시할 기록이 아직 없어요.</p>';
+  renderSelection();
+}
+$('#organizeList').addEventListener('change',e=>{
+  const {value,checked}=e.target;
+  if(checked)selectedRecords.add(value);else selectedRecords.delete(value);
+  renderSelection();
+});
+$('#groupBy').addEventListener('change',()=>{$('#bulkGroup').value='~';renderOrganize()});
+$('#archiveView').addEventListener('change',()=>{selectedRecords.clear();renderOrganize()});
+onSub('#bulkForm',()=>{
+  const fields={pid:$('#bulkProject').value,mood:$('#bulkMood').value};
+  const group=$('#bulkGroup').value;
+  if(group!=='~')fields[groupKey()]=group;
+  for(const {id,x} of allRecords())if(selectedRecords.has(id)){
+    if(fields.pid!=='~')x.pid=fields.pid;
+    if(fields.mood!=='~')x.mood=fields.mood?+fields.mood:null;
+  }
+  selectedRecords.clear();$('#bulkForm').reset();saveCore();render();toast('선택한 기록을 정리했어요.');
+});
+function renderV2(){
+  if(view==='today'){
+    setOptions('#attractionProject',EMPTY+projectOpts());
+    const list=core.attractions.filter(x=>x.date===td()&&!x.archived).sort(byRecent);
+    $('#attractionToday').hidden=!list.length;
+    $('#attractionToday').innerHTML=attractionCards(list);
+    renderDeadlines();
+  }else if(view==='proj')renderExperiment();
+  else if(view==='hist'){
+    const list=core.attractions.filter(x=>!x.archived).sort(byRecent);
+    $('#attractionPast').innerHTML=attractionCards(list,true)||'<p class="sm">미기록</p>';
+    renderOrganize();
+  }
+}
+
+Object.assign(A,{
+  closeDialog:b=>b.closest('dialog').close(),
+  goExperiment:()=>{A.tab(null,'proj');$('#experiment').scrollIntoView()},
+  session:(b,id)=>{
+    const s=core.sessions.find(s=>s.id===id);
+    sessionId=s?.id||'';
+    $('#sessionHeading').textContent=s?'실험 세션 수정':'실험 세션 기록';
+    $('#sessionExperiment').value=s?.experiment||'writing';
+    $('#sessionDate').value=s?.date||td();
+    SCORE_NAMES.forEach((_,i)=>$('#score'+i).value=s?.scores[i]||'');
+    $('#sessionNote').value=s?.note||'';
+    $('#sessionDialog').showModal();
+  },
+  deleteSession:(b,id)=>{
+    if(!confirm('이 세션을 지울까요?'))return;
+    core.sessions=core.sessions.filter(s=>s.id!==id);saveCore();render();
+  },
+  grad:()=>{
+    let count=0;
+    const pid=core.projects.some(p=>p.id==='p1')?'p1':'';
+    for(const [key,title,due] of GRAD){
+      const id='grad-'+key;
+      if(core.tasks.some(x=>x.id===id||x.preset===key))continue;
+      core.tasks.push({id,title,due,pid,preset:key,created:td(),mins:5,en:'sit'});
+      count++;
+    }
+    if(count)saveCore();
+    $('#allDue').open=true;render();
+    toast(count?'대학원 마감 일정을 넣었어요.':'이미 들어 있는 일정이에요.');
+  },
+  editDue:(b,id)=>{
+    const x=core.tasks.find(x=>x.id===id);
+    if(!x)return;
+    deadlineId=id;$('#deadlineText').value=x.title;$('#deadlineDate').value=x.due;$('#deadlineDialog').showModal();
+  },
+  deleteDue:(b,id)=>{
+    if(!confirm('이 마감 일정을 지울까요?'))return;
+    core.tasks=core.tasks.filter(x=>x.id!==id);saveCore();render();
+  },
+  archiveRecords:()=>{
+    for(const {id,x} of allRecords())if(selectedRecords.has(id))x.archived=!showArchived();
+    selectedRecords.clear();saveCore();render();
+    toast(showArchived()?'선택한 기록을 다시 꺼냈어요.':'선택한 기록을 보관했어요. 언제든 다시 꺼낼 수 있어요.');
+  }
+});
+
+/* 한다영 캐릭터 시트에서 제공된 투명 PNG */
+const MOOD_ART=['','exp-tired','exp-panic','exp-basic','front','exp-joy'];
+const STATE_ART={lie:'flat',low:'pose-drained',sit:'pose-phone',move:'pose-busy',focus:'exp-overfocus',none:'pose-blanket'};
+const ENERGY_ART=['pose-drained','exp-basic','exp-overfocus'];
+const characterPath=name=>`assets/char/${name}.png`;
+function character(name,css,size){
+  return `<img class="character ${css}" src="${characterPath(name)}" alt="" width="${size}" height="${size}">`;
+}
+const face=(m,size=40)=>character(MOOD_ART[m]||MOOD_ART[3],size===24?'mood-mini':'mood-char',size);
+const statusIcon=key=>character(STATE_ART[key],'state-char',30);
+const energyIcon=index=>character(ENERGY_ART[index],'energy-char',24);
+
+/* 음성: 텍스트는 보관함에, 녹음 파일은 IndexedDB에 저장 */
+const Recognizer=window.SpeechRecognition||window.webkitSpeechRecognition;
+const audioSupported=!!(window.MediaRecorder&&navigator.mediaDevices?.getUserMedia&&window.indexedDB);
+let recognition=null, recording=null, pendingAudio=null, voiceCycle=0, voiceBusy=false, audioDB=null;
+function audioRequest(method,value){
+  if(!window.indexedDB)return Promise.reject(new Error('IndexedDB'));
+  audioDB??=new Promise((resolve,reject)=>{
+    const req=indexedDB.open('selfapp-audio',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('clips',{keyPath:'id'});
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  }).catch(error=>{audioDB=null;throw error});
+  return audioDB.then(db=>new Promise((resolve,reject)=>{
+    const tx=db.transaction('clips',method==='getAll'?'readonly':'readwrite');
+    const store=tx.objectStore('clips');
+    const req=method==='getAll'?store.getAll():method==='delete'?store.delete(value):store.put(value);
+    tx.oncomplete=()=>resolve(req.result);
+    tx.onabort=()=>reject(tx.error);
+    tx.onerror=()=>reject(tx.error);
+  }));
+}
+function audioData(blob){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+function updateVoiceButtons(){
+  $('#voiceSave').disabled=voiceBusy||!!recording||!!recognition;
+  $('#speechButton').disabled=voiceBusy||!!recording;
+  $('#audioButton').disabled=voiceBusy||!!recognition;
+  $('#speechButton').textContent=recognition?'듣기 멈추기':'음성을 글로 바꾸기';
+  $('#audioButton').textContent=recording?'녹음 끝내기':pendingAudio?'다시 녹음하기':'녹음 시작';
+}
+function speechFallback(){
+  $('#voiceStatus').textContent='이 브라우저에서는 음성을 글로 바꿀 수 없어요.';
+  $('#audioFallback').hidden=false;
+  $('#audioButton').hidden=!audioSupported;
+  if(!audioSupported)$('#audioStatus').textContent='이 브라우저에서는 음성 파일도 녹음할 수 없어요.';
+}
+async function renderAudio(){
+  const cycle=voiceCycle;
+  try{
+    const clips=await audioRequest('getAll');
+    if(cycle!==voiceCycle)return;
+    $('#audioList').innerHTML=clips.sort((a,b)=>b.t-a.t).map(clip=>{
+      const memo=core.inbox.find(x=>x.audioId===clip.id);
+      return memo?.archived?'':`<article class="v2-item"><p>${esc(memo?.text||'음성 녹음')}</p>
+        <p class="sm">${ymd(new Date(clip.t))}</p><audio controls preload="none" src="${esc(clip.data)}"></audio></article>`;
+    }).join('')||'<p class="sm">아직 재생할 녹음이 없어요.</p>';
+  }catch(e){if(cycle===voiceCycle)$('#audioList').textContent='이 기기의 녹음을 열 수 없어요.'}
+}
+Object.assign(A,{
+  voice:()=>{
+    voiceCycle++;pendingAudio=null;voiceBusy=false;
+    $('#voiceForm').reset();$('#interim').hidden=true;$('#audioStatus').textContent='';
+    $('#audioFallback').hidden=true;$('#speechControls').hidden=!Recognizer;
+    $('#voiceStatus').textContent='말한 내용을 확인하고 편하게 고칠 수 있어요.';
+    $('#audioLibrary').open=false;
+    if(!Recognizer)speechFallback();
+    updateVoiceButtons();$('#voiceDialog').showModal();renderAudio();
+  },
+  speech:()=>{
+    if(recognition){recognition.stop();return}
+    const cycle=voiceCycle;
+    const field=$('#voiceText'), prefix=field.value.trim();
+    try{
+      const engine=new Recognizer();
+      recognition=engine;
+      engine.lang='ko-KR';engine.interimResults=true;engine.continuous=true;
+      let lastFinal='';
+      engine.onresult=e=>{
+        if(cycle!==voiceCycle||recognition!==engine)return;
+        let final='',interim='';
+        for(const result of Array.from(e.results)){
+          if(result.isFinal)final+=' '+result[0].transcript.trim();
+          else interim+=' '+result[0].transcript.trim();
+        }
+        if(final!==lastFinal){
+          const increment=final.startsWith(lastFinal)?final.slice(lastFinal.length):final;
+          field.value=[field.value.trim()||prefix,increment.trim()].filter(Boolean).join(' ');
+          lastFinal=final;
+        }
+        $('#interim').hidden=!interim.trim();
+        $('#interim').textContent=interim.trim();
+      };
+      engine.onerror=()=>{
+        if(cycle!==voiceCycle||recognition!==engine)return;
+        recognition=null;$('#interim').hidden=true;speechFallback();updateVoiceButtons();
+      };
+      engine.onend=()=>{
+        if(cycle!==voiceCycle||recognition!==engine)return;
+        recognition=null;$('#interim').hidden=true;
+        $('#voiceStatus').textContent='글을 확인한 뒤 보관함에 담을 수 있어요.';
+        updateVoiceButtons();
+      };
+      engine.start();$('#voiceStatus').textContent='듣고 있어요.';updateVoiceButtons();
+    }catch(e){recognition=null;speechFallback();updateVoiceButtons()}
+  },
+  audio:async()=>{
+    if(recording){
+      if(recording.state!=='inactive')recording.stop();
+      return;
+    }
+    const cycle=voiceCycle;
+    voiceBusy=true;updateVoiceButtons();
+    let stream;
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if(cycle!==voiceCycle){stream.getTracks().forEach(t=>t.stop());return}
+      const recorder=new MediaRecorder(stream), pieces=[];
+      recording=recorder;
+      let failed=false;
+      recorder.ondataavailable=e=>{if(e.data.size)pieces.push(e.data)};
+      recorder.onerror=()=>{
+        failed=true;
+        if(cycle===voiceCycle)$('#audioStatus').textContent='녹음을 마치지 못했어요. 글로 남길 수도 있어요.';
+      };
+      recorder.onstop=()=>{
+        stream.getTracks().forEach(t=>t.stop());
+        if(cycle!==voiceCycle)return;
+        recording=null;
+        if(!failed&&pieces.length){
+          pendingAudio=new Blob(pieces,{type:recorder.mimeType||pieces[0].type});
+          $('#audioStatus').textContent='녹음을 마쳤어요. 요약을 적거나 바로 담을 수 있어요.';
+        }else $('#audioStatus').textContent='저장할 녹음을 받지 못했어요.';
+        updateVoiceButtons();
+      };
+      recorder.start();pendingAudio=null;
+      $('#audioStatus').textContent='녹음 중이에요.';
+    }catch(e){
+      stream?.getTracks().forEach(t=>t.stop());
+      if(cycle===voiceCycle){
+        recording=null;
+        $('#audioStatus').textContent='마이크를 열 수 없어요. 아래에 글로 남길 수 있어요.';
+      }
+    }finally{
+      if(cycle===voiceCycle){voiceBusy=false;updateVoiceButtons()}
+    }
+  }
+});
+$('#voiceDialog').addEventListener('close',()=>{
+  voiceCycle++;
+  const engine=recognition;recognition=null;
+  if(engine)engine.abort();
+  if(recording&&recording.state!=='inactive'){
+    recording.stream.getTracks().forEach(t=>t.stop());
+    if(recording.state!=='inactive')recording.stop();
+  }
+  recording=null;pendingAudio=null;
+});
+onSub('#voiceForm',async()=>{
+  const text=$('#voiceText').value.trim(), blob=pendingAudio, id=nid(), t=Date.now(), cycle=voiceCycle;
+  if(voiceBusy||recording||recognition||(!text&&!blob))return;
+  voiceBusy=true;updateVoiceButtons();
+  try{
+    if(blob)await audioRequest('put',{id,t,data:await audioData(blob)});
+    core.inbox.unshift({id,text,t,source:'voice',...(blob?{audioId:id}:{})});
+    saveCore();render();
+    if(cycle===voiceCycle)$('#voiceDialog').close();
+    toast('생각 보관함에 담았어요.');
+  }catch(e){if(cycle===voiceCycle)$('#audioStatus').textContent='녹음을 저장하지 못했어요. 잠시 뒤 다시 시도할 수 있어요.'}
+  finally{if(cycle===voiceCycle){voiceBusy=false;updateVoiceButtons()}}
+});
+
+/* 백업: 항목별 편집 시각과 삭제를 기록해 오래된 사본이 편집을 되돌리지 않도록 함 */
+const snapshots=new Map();
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const own=(obj,key)=>obj&&Object.hasOwn(obj,key)?obj[key]:undefined;
+const versionOf=x=>x?.updatedAt||x?.t||0;
+const entryKey=x=>String(x.id??x.t);
+function snapshot(key){
+  const doc=key==='core'?core:days[key.slice(4)];
+  if(doc)snapshots.set(key,clone(doc));
+}
+function trackChanges(key){
+  const isCore=key==='core', doc=isCore?core:days[key.slice(4)], old=snapshots.get(key)||{};
+  const now=Date.now(), lists=isCore?CORE_LISTS:['moods','wins'];
+  for(const field of lists){
+    const before=new Map((old[field]||[]).map(x=>[entryKey(x),x]));
+    for(const x of doc[field]){
+      const id=entryKey(x);
+      const previous=before.get(id);
+      if(!same(x,previous))x.updatedAt=Math.max(now,versionOf(previous)+1,(own(doc.deleted?.[field],id)||0)+1);
+      before.delete(id);
+    }
+    if(before.size){
+      doc.deleted??={};doc.deleted[field]={...own(doc.deleted,field),...Object.fromEntries(Array.from(before,([id,x])=>[id,Math.max(now,versionOf(x)+1)]))};
+    }
+  }
+  if(isCore){
+    if(doc.name!==old.name)doc.nameUpdatedAt=Math.max(now,(old.nameUpdatedAt||0)+1);
+    if(doc.sample!==old.sample)doc.sampleUpdatedAt=Math.max(now,(old.sampleUpdatedAt||0)+1);
+  }else{
+    if(doc.status!==(old.status??null))doc.statusUpdatedAt=Math.max(now,(old.statusUpdatedAt||0)+1);
+    for(const id of new Set([...Object.keys(doc.habits),...Object.keys(old.habits||{})])){
+      if(own(doc.habits,id)===own(old.habits,id))continue;
+      doc.habitTimes={...doc.habitTimes,[id]:Math.max(now,(own(old.habitTimes,id)||0)+1)};
+    }
+  }
+  snapshot(key);
+}
+function backupData(){return {version:3,exportedAt:new Date().toISOString(),core,days}}
+const fileName=()=>`selfapp-backup-${td()}.json`;
+const backupBlob=()=>new Blob([JSON.stringify(backupData(),null,2)],{type:'application/json'});
+const backupFile=()=>new File([backupBlob()],fileName(),{type:'application/json'});
+function validDate(s){return typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&ymd(pd(s))===s}
+const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const string=x=>typeof x==='string';
+const number=x=>typeof x==='number'&&Number.isFinite(x);
+const optional=(x,fn)=>x==null||fn(x);
+const safeId=x=>string(x)&&x.length>0&&!['__proto__','prototype','constructor'].includes(x);
+const clockMap=x=>object(x)&&Object.entries(x).every(([k,v])=>safeId(k)&&number(v)&&v>=0);
+const tombstones=x=>object(x)&&Object.entries(x).every(([k,v])=>[...CORE_LISTS,'moods','wins'].includes(k)&&clockMap(v));
+const validMood=n=>Number.isInteger(n)&&n>=1&&n<=5;
+const validT=n=>number(n)&&n>=0&&n<=8640000000000000;
+const validTextEntry=x=>string(x.text)&&validT(x.t)&&optional(x.audioId,safeId)&&optional(x.pid,string)&&optional(x.mood,validMood)&&optional(x.archived,v=>typeof v==='boolean');
+const coreValidators={
+  projects:x=>string(x.name)&&optional(x.area,string)&&PSTAT.includes(x.status),
+  tasks:x=>string(x.title)&&optional(x.due,v=>v===''||validDate(v))&&optional(x.doneAt,validDate)&&optional(x.pid,string)&&number(x.mins)&&x.mins>0&&Object.hasOwn(ENL,x.en),
+  habits:x=>string(x.name)&&string(x.goal),
+  inbox:validTextEntry,
+  attractions:x=>validTextEntry(x)&&validDate(x.date)&&optional(x.experiment,v=>v===''||Object.hasOwn(EXPERIMENTS,v)),
+  sessions:x=>validDate(x.date)&&Object.hasOwn(EXPERIMENTS,x.experiment)&&Array.isArray(x.scores)&&x.scores.length===4&&x.scores.every(validMood)&&optional(x.note,string)&&validT(x.t)
+};
+function validList(list,key,check){
+  if(!Array.isArray(list))return false;
+  return list.every(x=>object(x)&&key(x)&&optional(x.updatedAt,validT)&&check(x));
+}
+const levelNumber=n=>Number.isInteger(n)&&n>=1&&n<=100;
+const nonnegative=n=>number(n)&&n>=0;
+function validRpg(r){
+  return object(r)&&optional(r.cls,x=>CLASSES.includes(x))&&
+    optional(r.tier,x=>Number.isInteger(x)&&x>=0&&x<=4)&&optional(r.path,x=>x==='a'||x==='b')&&
+    optional(r.advancedAt,x=>object(x)&&Object.entries(x).every(([k,v])=>/^[1-4]$/.test(k)&&validDate(v)))&&
+    optional(r.weaponBest,x=>object(x)&&Object.entries(x).every(([k,v])=>Object.hasOwn(JOBS,k)&&Number.isSafeInteger(v)&&v>=0))&&
+    optional(r.xpFloor,nonnegative)&&optional(r.seenLevel,levelNumber)&&
+    optional(r.rewards,x=>Array.isArray(x)&&x.every(y=>object(y)&&safeId(y.id)&&levelNumber(y.level)&&
+      string(y.text)&&optional(y.got,z=>typeof z==='boolean')&&optional(y.updatedAt,validT)));
+}
+function mergeRpg(a,b){
+  const job=b.tier>a.tier?b:a, other=job===a?b:a;
+  const rewards=new Map(a.rewards.map(x=>[x.id,x]));
+  for(const x of b.rewards){
+    const old=rewards.get(x.id);
+    if(!old||versionOf(x)>versionOf(old))rewards.set(x.id,x);
+  }
+  return {...job,advancedAt:{...other.advancedAt,...job.advancedAt},
+    weaponBest:combineClocks(a.weaponBest,b.weaponBest),
+    xpFloor:Math.max(a.xpFloor,b.xpFloor),seenLevel:Math.max(a.seenLevel||0,b.seenLevel||0)||undefined,
+    rewards:[...rewards.values()]};
+}
+function validBackup(data){
+  if(!object(data)||![undefined,1,2,3].includes(data.version)||!object(data.core)||!object(data.days))return false;
+  const c=data.core;
+  if(!optional(c.rpg,validRpg)||!optional(c.name,string)||!optional(c.lastVisit,validDate)||!optional(c.deleted,tombstones)||
+    !optional(c.nameUpdatedAt,validT)||!optional(c.sampleUpdatedAt,validT))return false;
+  if(!CORE_LISTS.every(k=>((k==='attractions'||k==='sessions')&&c[k]===undefined)||
+    validList(c[k],x=>safeId(x.id),coreValidators[k])))return false;
+  return Object.entries(data.days).every(([date,d])=>validDate(date)&&object(d)&&(!d.date||d.date===date)&&
+    optional(d.status,v=>STATES.some(([s])=>s===v))&&optional(d.statusUpdatedAt,validT)&&
+    object(d.habits)&&Object.entries(d.habits).every(([k,v])=>safeId(k)&&[1,2,3].includes(v))&&
+    optional(d.habitTimes,clockMap)&&optional(d.deleted,tombstones)&&
+    validList(d.wins,x=>validT(x.t),x=>string(x.text)&&optional(x.pid,string))&&
+    validList(d.moods,x=>validT(x.t),x=>validMood(x.m)&&optional(x.note,string)&&optional(x.tags,t=>Array.isArray(t)&&t.every(string))));
+}
+function combineClocks(a,b){
+  return Object.fromEntries(Array.from(new Set([...Object.keys(a||{}),...Object.keys(b||{})]),
+    k=>[k,Math.max(own(a,k)||0,own(b,k)||0)]));
+}
+function mergeDoc(a,b,lists){
+  const result={...a,...b}, deleted={};
+  for(const field of lists){
+    const clocks=combineClocks(a.deleted?.[field],b.deleted?.[field]), entries=new Map();
+    for(const x of [...(a[field]||[]),...(b[field]||[])]){
+      const id=entryKey(x), previous=entries.get(id);
+      if((own(clocks,id)||-1)>=versionOf(x))continue;
+      if(!previous||versionOf(x)>versionOf(previous))entries.set(id,x);
+    }
+    result[field]=Array.from(entries.values());
+    if(Object.keys(clocks).length)deleted[field]=clocks;
+  }
+  result.deleted=deleted;
+  return result;
+}
+function mergeDay(a,b,date){
+  if(!a||!b)return {...(a||b),date};
+  const result=mergeDoc(a,b,['moods','wins']);
+  result.date=date;
+  result.moods.sort((x,y)=>x.t-y.t);
+  result.wins.sort((x,y)=>x.t-y.t);
+  const latest=(b.statusUpdatedAt||0)>(a.statusUpdatedAt||0)?b:a;
+  result.status=latest.status??a.status??b.status??null;
+  if(latest.statusUpdatedAt)result.status=latest.status??null;
+  result.statusUpdatedAt=latest.statusUpdatedAt||0;
+  result.habitTimes=combineClocks(a.habitTimes,b.habitTimes);
+  const habits=[];
+  for(const id of new Set([...Object.keys(a.habits),...Object.keys(b.habits)])){
+    const at=own(a.habitTimes,id)||0, bt=own(b.habitTimes,id)||0;
+    const value=bt>at?own(b.habits,id):at>bt?own(a.habits,id):own(a.habits,id)??own(b.habits,id);
+    if(value!==undefined)habits.push([id,value]);
+  }
+  result.habits=Object.fromEntries(habits);
+  return result;
+}
+let pendingImport=null;
+function importStatus(message){
+  $('#importStatus').hidden=false;
+  $('#importStatus').textContent=message;
+}
+function applyBackup(replace){
+  if(!pendingImport)return;
+  const data=pendingImport, imported=norm(data.core), previous=days;
+  if(replace){
+    core=imported;
+    days=Object.fromEntries(Object.entries(data.days).map(([date,d])=>[date,{...d,date}]));
+  }else{
+    const current=core, merged=mergeDoc(current,imported,CORE_LISTS);
+    for(const field of ['name','sample']){
+      const stamp=field+'UpdatedAt';
+      const source=(imported[stamp]||0)>(current[stamp]||0)?imported:current;
+      if(source[field]!==undefined)merged[field]=source[field];
+      merged[stamp]=source[stamp]||0;
+    }
+    merged.rpg=mergeRpg(current.rpg,imported.rpg);
+    merged.lastVisit=[current.lastVisit,imported.lastVisit].filter(Boolean).sort().at(-1)||null;
+    merged.inbox.sort((a,b)=>b.t-a.t);
+    core=merged;
+    days=Object.fromEntries(Array.from(new Set([...Object.keys(previous),...Object.keys(data.days)]),
+      date=>[date,mergeDay(previous[date],data.days[date],date)]));
+  }
+  snapshot('core');saveCore();
+  for(const d of new Set([...Object.keys(previous),...Object.keys(days)])){
+    if(!days[d]&&mode==='db')day(d);
+    if(days[d]){snapshot('day-'+d);saveDay(d)}
+  }
+  levelNotice=null;selectedRecords.clear();skip=0;welcome=0;stopT();
+  $('#importDialog').close();render();
+  importStatus(replace?'백업 파일로 글 기록을 바꿨어요.':'백업과 이 기기의 글 기록을 합쳤어요.');
+}
+$('#importFile').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(!validBackup(data))throw new Error('invalid backup');
+    pendingImport=data;$('#importStatus').hidden=true;$('#importDialog').showModal();
+  }catch(error){importStatus('이 파일을 읽을 수 없어요. 나의 하루 관리에서 내보낸 JSON 파일인지 확인해 주세요.')}
+});
+$('#importDialog').addEventListener('close',()=>pendingImport=null);
+$('#shareBackup').hidden=!(navigator.share&&navigator.canShare?.({files:[new File(['{}'],'backup.json',{type:'application/json'})]}));
+Object.assign(A,{
+  exportBackup:()=>{
+    const url=URL.createObjectURL(backupBlob()), a=document.createElement('a');
+    a.href=url;a.download=fileName();document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  },
+  shareBackup:async()=>{
+    const files=[backupFile()];
+    try{await navigator.share({files,title:'나의 하루 관리 백업'})}
+    catch(e){if(e.name!=='AbortError')importStatus('이 브라우저에서 파일을 공유하지 못했어요.')}
+  },
+  pickBackup:()=>$('#importFile').click(),
+  importMerge:()=>applyBackup(false),
+  importReplace:()=>{if(confirm('현재 글 기록을 백업 파일의 내용으로 바꿀까요?'))applyBackup(true)}
+});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+
+/* RPG display and actions */
+const RPG_VARIANTS=['1','2a','2b','3a','3b','4a','4b'];
+const availableArt=new Set();
+const rpgArt=id=>availableArt.has(id)?'assets/rpg/'+id+'.png':'assets/char/front.png';
+const currentArt=()=>{
+  const {cls,tier,path}=core.rpg;
+  return tier?cls+'_'+tier+(path||''):'novice';
+};
+const rpgImage=(id,size)=>`<img src="${rpgArt(id)}" width="${size}" height="${size}" alt="" onerror="this.onerror=null;this.src='assets/char/front.png'">`;
+function requestRpgArt(){
+  if(!('serviceWorker' in navigator))return;
+  let requested;
+  const request=worker=>{
+    if(worker&&worker!==requested){requested=worker;worker.postMessage({type:'rpg-art'})}
+  };
+  navigator.serviceWorker.addEventListener('message',e=>{
+    if(e.data?.type!=='rpg-art')return;
+    availableArt.clear();
+    e.data.ids.forEach(id=>availableArt.add(id));
+    render();
+  });
+  navigator.serviceWorker.ready.then(r=>request(r.active));
+  navigator.serviceWorker.addEventListener('controllerchange',()=>request(navigator.serviceWorker.controller));
+}
+const fmtXP=x=>Math.round(x).toLocaleString('ko-KR');
+const xpLeft=(S,L)=>Math.max(0,cumulativeXP(L)-S.xp);
+const equipmentTier=L=>Math.min(10,Math.floor(L/10)+1);
+const nextEquipment=L=>equipmentTier(L)<10?equipmentTier(L)*10:null;
+const isMaster=S=>S.L===100&&core.rpg.tier===4;
+function advancement(S){
+  const {tier,cls}=core.rpg;
+  const rareArmor=S.gear.slice(2,6).filter(g=>g.grade>=3).length;
+  const conditions=[
+    [['장비 착용 부위',S.gear.filter(g=>g.grade>0).length,4],['교관의 시험 · 기록한 날',S.rec,7]],
+    [['고급 이상 장비',S.gear.filter(g=>g.grade>=2).length,6],['전직 던전 · 최근 14일 주력 분야 한 일',S.recentWins[cls]||0,10]],
+    [['희귀 이상 무기',Number(S.gear[0].grade>=3),1],['희귀 이상 방어구',rareArmor,2],['보스 토벌 · 주력 분야 프로젝트 완료',core.projects.filter(p=>p.status==='완료'&&projectClass(p)===cls).length,1]],
+    [['영웅 이상 무기',Number(S.gear[0].grade>=4),1],['각성의 시련 · 최근 30일 기록한 날',S.recentDays,20]]
+  ];
+  return tier===4?[]:[['레벨',S.L,ADV_LEVEL[tier+1]],...conditions[tier]];
+}
+const canAdvance=list=>list.length>0&&list.every(([,n,target])=>n>=target);
+function renderRpg(S){
+  const r=core.rpg, cls=r.cls||'novice', art=currentArt();
+  const rare=S.gear.slice(2,6).filter(g=>g.grade>=3).length;
+  const aura=rare>=4?'aura-2':rare>=2?'aura-1':'';
+  const master=isMaster(S), ready=canAdvance(advancement(S));
+  $('#rpgAvatar').className='rpg-avatar '+aura;
+  $('#rpgAvatar').innerHTML=rpgImage(art,150)+(master?`<svg class="rpg-crown" role="img" aria-label="마스터 왕관" viewBox="0 0 32 24"><path fill="#ffd45a" stroke="#875914" stroke-width="1.5" d="M2 4l7 6 7  -8 7 8 7-6-4 17H6Z"/></svg>`:'');
+  $('#rpgJob').textContent=jobName(r.cls,r.tier,r.path)+(master?' · 마스터':'');
+  $('#rpgLevel').textContent='Lv '+S.L;
+  $('#rpgXP').textContent=`${fmtXP(S.xp)} XP · ${S.L===100?'MAX':`다음 레벨까지 ${fmtXP(S.need-S.into)} XP`}`;
+  $('#rpgFill').style.width=S.into/S.need*100+'%';
+  $('#rpgPassive').textContent=r.tier?`주력 분야 XP +${r.tier*10}%`:'전직 후 주력 분야 XP 보너스';
+  $('#rpgAdvance').hidden=r.tier===4;
+  $('#rpgAdvance').classList.toggle('ghost',!ready);
+  $('#rpgAdvance').toggleAttribute('data-ready',ready);
+  $('#rpgSwitch').hidden=!r.tier;
+  const maxStat=Math.max(1,...Object.values(S.areaXP).map(x=>Math.floor(Math.sqrt(x/10))+1));
+  $('#rpgStats').innerHTML=CLASSES.map(key=>{
+    const xp=S.areaXP[key]||0, stat=Math.floor(Math.sqrt(xp/10))+1;
+    return `<div class="qb"><span>${JOBS[key].stat} · ${JOBS[key].name}</span><em>${stat} · ${fmtXP(xp)} XP</em><div class="trk"><i style="width:${stat/maxStat*100}%"></i></div></div>`;
+  }).join('');
+  $('#rpgGearTitle').textContent='장비 티어 T'+equipmentTier(S.L);
+  $('#rpgGear').innerHTML=S.gear.map((g,i)=>`<div class="rpg-gear" data-grade="${g.grade}">
+    <small>${GEAR[i][1]} ${GEAR[i][0]}</small><strong>${JOBS[cls].gear[i]}</strong>
+    <b>${GRADES[g.grade]}${g.grade?' +'+g.plus:''}</b>
+    <div class="trk"><i style="width:${g.progress*100}%"></i></div>
+    <small>${g.count}${g.next?' / '+g.next:' · 전설'}</small></div>`).join('');
+  const pending=r.rewards.filter(x=>!x.got).sort((a,b)=>a.level-b.level);
+  const nextTier=nextEquipment(S.L);
+  const roadmap=[
+    ...(r.tier<4?[[ADV_LEVEL[r.tier+1],TIERS[r.tier+1]+' 전직']]:[]),
+    ...(nextTier?[[nextTier,'장비 티어 T'+(equipmentTier(S.L)+1)]]:[]),
+    ...pending.map(x=>[x.level,x.text]),[100,'마스터',r.tier===4?'도달!':'각성 필요']
+  ].sort((a,b)=>a[0]-b[0]);
+  $('#rpgRoadmap').innerHTML=roadmap.map(([L,label,reached='도달!'])=>`<li><span>Lv ${L} · ${esc(label)}</span><b>${xpLeft(S,L)?fmtXP(xpLeft(S,L))+' XP 남음':reached}</b></li>`).join('');
+  $('#rpgRewards').innerHTML=r.rewards.map(x=>`<li><span>Lv ${x.level} · ${esc(x.text)}${S.L>=x.level?`<small>Lv ${x.level} 도달!</small>`:''}</span>
+    <button class="btn ghost" data-act="rpgGot" data-v="${esc(x.id)}" aria-pressed="${!!x.got}" ${S.L<x.level&&!x.got?'disabled':''}>받았어요</button>
+    <button class="x" data-act="rpgDelete" data-v="${esc(x.id)}" aria-label="보상 삭제">×</button></li>`).join('');
+  renderCodex(art);
+}
+function renderCodex(current){
+  const entry=(id,name,L)=>`<div class="rpg-entry" ${id===current?'aria-current="true"':''}>
+    ${rpgImage(id,76)}<strong>${name}</strong><small>Lv ${L}</small>
+    ${availableArt.has(id)?'':'<small>그림 준비 중</small>'}</div>`;
+  $('#rpgCodexEntries').innerHTML=entry('novice',JOBS.novice.name,1)+CLASSES.map(cls=>
+    `<section><h3>${JOBS[cls].name}</h3><div class="rpg-gallery">${RPG_VARIANTS.map(key=>{
+      const tier=Number(key[0]), path=key[1];
+      return entry(cls+'_'+key,jobName(cls,tier,path),ADV_LEVEL[tier]);
+    }).join('')}</div></section>`).join('');
+}
+function rpgDialog(title,body){
+  $('#rpgDialogTitle').textContent=title;
+  $('#rpgDialogBody').innerHTML=body;
+  if(!$('#rpgDialog').open)$('#rpgDialog').showModal();
+}
+let levelNotice=null;
+function showLevelNotice(){
+  if(!levelNotice||$('dialog[open]')||!$('#sheet').hidden)return;
+  const {S,previous}=levelNotice;
+  levelNotice=null;
+  const r=core.rpg;
+  const milestones=[
+    ...(equipmentTier(S.L)>equipmentTier(previous)?['장비 티어 T'+equipmentTier(S.L)]:[]),
+    ...ADV_LEVEL.slice(r.tier+1).filter(L=>L>previous&&L<=S.L).map(L=>`Lv ${L} 전직 레벨 달성`),
+    ...r.rewards.filter(x=>x.level>previous&&x.level<=S.L).map(x=>`Lv ${x.level} 보상 · ${esc(x.text)}`)
+  ];
+  rpgDialog('레벨업!',`<div class="rpg-celebration">${rpgImage(currentArt(),150)}<h3>Lv ${S.L}</h3></div>
+    ${milestones.length?'<ul>'+milestones.map(x=>'<li>'+x+'</li>').join('')+'</ul>':''}
+    <p>${S.L===100?'MAX':`다음 레벨까지 ${fmtXP(S.need-S.into)} XP`}</p>
+    ${canAdvance(advancement(S))?'<p>전직 조건을 모두 채웠어요</p>':''}`);
+}
+function rememberRpg(S){
+  const r=core.rpg, cls=r.cls||'novice', previous=r.seenLevel;
+  if(S.xp>r.xpFloor||S.gear[0].count>(r.weaponBest[cls]||0)||previous==null||S.L>previous){
+    r.xpFloor=S.xp;
+    r.weaponBest[cls]=S.gear[0].count;
+    r.seenLevel=Math.max(previous||0,S.L);
+    saveCore();
+  }
+  if(previous!=null&&S.L>previous)levelNotice={S,previous:levelNotice?.previous??previous};
+  showLevelNotice();
+}
+function classOptions(selected){
+  return CLASSES.map(cls=>`<label class="rpg-choice"><input type="radio" name="rpgChoice" value="${cls}" ${cls===selected?'checked':''}>
+    ${JOBS[cls].name} · ${JOBS[cls].stat}</label>`).join('');
+}
+function advanceDialog(){
+  const S=stats(), r=core.rpg, list=advancement(S), ready=canAdvance(list);
+  if(!list.length)return;
+  const suggested=[...CLASSES].sort((a,b)=>(S.areaXP[b]||0)-(S.areaXP[a]||0))[0];
+  const choices=r.tier===0
+    ?`<fieldset><legend>계열 선택 · 추천 ${JOBS[suggested].name}</legend>${classOptions(suggested)}</fieldset>`
+    :r.tier===1?`<fieldset><legend>전직 경로 선택</legend>${Object.entries(JOBS[r.cls].paths).map(([key,[name,upgrade,desc]])=>
+      `<label class="rpg-choice"><input type="radio" name="rpgChoice" value="${key}" ${key==='a'?'checked':''}> ${name} → ${upgrade} · ${desc}</label>`).join('')}</fieldset>`:'';
+  rpgDialog('전직하기',`<h3>${TIERS[r.tier+1]} 조건</h3><ul class="rpg-checklist">${list.map(([name,n,target])=>
+    `<li><span>${name}</span><b>${n>=target?'✓ ':''}${Math.min(n,target)} / ${target}</b></li>`).join('')}</ul>
+    ${ready?`<p>전직 조건을 모두 채웠어요</p>${choices}<button class="btn" data-act="rpgConfirm">전직 확정</button>`:''}`);
+}
+function changeClass(cls,S){
+  const r=core.rpg;
+  r.weaponBest[cls]=Math.max(r.weaponBest[cls]||0,S.gear[0].count);
+  r.xpFloor=Math.max(r.xpFloor,S.xp);
+  r.cls=cls;
+}
+Object.assign(A,{
+  rpgAdvance:advanceDialog,
+  rpgConfirm:()=>{
+    const r=core.rpg, S=stats(), choice=$('#rpgDialog input:checked')?.value;
+    if(!canAdvance(advancement(S)))return;
+    if(!r.tier){if(!CLASSES.includes(choice))return;changeClass(choice,S)}
+    if(r.tier===1){if(!['a','b'].includes(choice))return;r.path=choice}
+    r.tier++;
+    r.advancedAt[r.tier]=td();
+    saveCore();
+    rpgDialog('전직!',`<div class="rpg-celebration">${rpgImage(currentArt(),150)}<h3>${jobName(r.cls,r.tier,r.path)}</h3><p>주력 분야 XP +${r.tier*10}%</p></div>`);
+    render();
+  },
+  rpgSwitch:()=>{
+    if(!core.rpg.tier)return;
+    rpgDialog('계열 바꾸기',`<fieldset><legend>새 계열 선택</legend>${classOptions(core.rpg.cls)}</fieldset>
+      <button class="btn" data-act="rpgSwitchConfirm">계열 변경</button>`);
+  },
+  rpgSwitchConfirm:()=>{
+    const cls=$('#rpgDialog input:checked')?.value;
+    if(!core.rpg.tier||!CLASSES.includes(cls))return;
+    changeClass(cls,stats());
+    saveCore();
+    $('#rpgDialog').close();
+    render();
+  },
+  rpgGot:(b,id)=>{
+    const reward=core.rpg.rewards.find(x=>x.id===id);
+    if(!reward||(!reward.got&&stats().L<reward.level))return;
+    reward.got=!reward.got;reward.updatedAt=Math.max(Date.now(),(reward.updatedAt||0)+1);
+    saveCore();render();
+    $('#rpgRewards').querySelector(`[data-act="rpgGot"][data-v="${CSS.escape(id)}"]`)?.focus();
+  },
+  rpgDelete:(b,id)=>{
+    core.rpg.rewards=core.rpg.rewards.filter(x=>x.id!==id);
+    saveCore();render();
+  }
+});
+onSub('#rpgRewardForm',()=>{
+  const level=Number($('#rpgRewardLevel').value), text=$('#rpgRewardText').value.trim();
+  if(!levelNumber(level)||!text)return;
+  core.rpg.rewards.push({id:nid(),level,text,got:false,updatedAt:Date.now()});
+  $('#rpgRewardForm').reset();saveCore();render();
+});
+document.addEventListener('close',showLevelNotice,true);
+
+requestRpgArt();
+render();
+boot();
+}
+</script>
+</body>
+</html>

@@ -69,7 +69,10 @@ button{cursor:pointer}
 </style>
 <div id="appScroll">
 <header class="top"><div class="wrap greeting">
-  <div><div class="rpg-greeting"><h1 id="hello">오늘은 어때?</h1><img id="rpgSticker" class="rpg-sticker" src="assets/char/front.png" width="44" height="44" alt="" onerror="this.onerror=null;this.src='assets/char/front.png'"></div><p><span id="today"></span> · <span id="lvChip"></span> · <span id="note">불러오는 중…</span></p></div>
+  <div><div class="rpg-greeting"><h1 id="hello">오늘은 어때?</h1><img id="rpgSticker" class="rpg-sticker" src="assets/char/front.png" width="44" height="44" alt="" onerror="this.onerror=null;this.src='assets/char/front.png'"></div><p><span id="today"></span> · <span id="lvChip"></span> · <span id="note">불러오는 중…</span></p>
+    <div id="hdrXpBar" role="progressbar" aria-label="현재 레벨 XP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+    <div id="hdrXpText"><span></span><span></span></div>
+  </div>
 </div></header>
 
 <style>
@@ -410,6 +413,19 @@ textarea{min-height:110px;resize:vertical}
 .top{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:12px}
 .top h1{font-size:clamp(36px,10vw,48px)}
 .top p{margin-top:5px}
+#hdrXpBar{height:6px;margin-top:7px;border-radius:8px;background:#ffffff40;overflow:hidden}
+#hdrXpBar i{display:block;width:0;height:100%;position:relative;border-radius:inherit;background:#fff;overflow:hidden;transition:width .42s ease-out}
+#hdrXpBar.shimmer i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent,#fff9b1,transparent);animation:xp-shimmer .75s ease-out both}
+@keyframes xp-shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#hdrXpText{display:flex;justify-content:space-between;gap:8px;margin-top:3px;font-size:12px;font-weight:600}
+.xp-float{position:fixed;inset:auto;margin:0;z-index:12;transform:translateX(-50%);pointer-events:none;
+  border:1px solid var(--accent-soft);border-radius:999px;padding:5px 11px;background:var(--card);color:var(--accent-ink);
+  box-shadow:0 3px 12px #0002;font-size:14px;font-weight:800;white-space:nowrap;animation:xp-rise 1.2s ease-out both}
+@keyframes xp-rise{0%,24%{opacity:1}to{opacity:0;transform:translate(-50%,-30px)}}
+@media(prefers-reduced-motion:reduce){
+  #hdrXpBar i{transition:none}
+  #hdrXpBar.shimmer i::after,.xp-float{animation:none}
+}
 .card,.pj,.tree,.v2-dialog{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
 .v2-dialog{box-shadow:0 6px 24px #10132a40}
 .card h3,.v2 h3{font-size:27px}
@@ -450,6 +466,7 @@ textarea{min-height:110px;resize:vertical}
 .done{list-style:none;margin:0;padding:0;display:grid;gap:5px}
 .done li{display:flex;align-items:center;gap:6px;padding:0 8px;background:var(--accent-card);border-radius:10px;font-size:14px;overflow-wrap:anywhere}
 .done li>span{flex:1}
+.xp-badge{background:var(--accent-ink);color:var(--card);border-radius:999px;padding:2px 7px;font-size:12px;font-weight:700;white-space:nowrap}
 .done li .task-badge{background:var(--card);white-space:nowrap;align-self:center}
 .done-check{display:inline-grid;place-items:center;width:22px;height:22px;color:var(--accent-ink);flex:none}
 .done button.done-check{min-width:44px;min-height:40px;padding:0;background:none;border:0;border-radius:10px}
@@ -603,7 +620,7 @@ function gradeFor(count,thresholds){
 function rpgRecords(ds){
   const r=core.rpg, areaXP={}, classWins={}, recentWins={}, projects=new Map(core.projects.map(p=>[p.id,p]));
   const tasks=new Map(core.tasks.map(t=>[t.id,t])), habits=new Map(core.habits.map(h=>[h.id,classify(h.name)]));
-  const t=td(), recent=addDays(t,-13), month=addDays(t,-29), bonusByDay={};
+  const t=td(), recent=addDays(t,-13), month=addDays(t,-29), bonusByDay={}, todayWinXP=new Map();
   let steps=0, planned=0, recentDays=0;
   for(const d of ds){
     const D=days[d];
@@ -611,10 +628,11 @@ function rpgRecords(ds){
     let bonus=0, tier=r.tier;
     while(tier>0&&(!r.advancedAt[tier]||d<r.advancedAt[tier]))tier--;
     const credit=(cls,xp)=>{
-      if(!cls)return;
+      if(!cls)return 0;
       const extra=cls===r.cls?xp*tier:0;
       bonus+=extra;
       areaXP[cls]=(areaXP[cls]||0)+xp*10+extra;
+      return extra/10;
     };
     for(const w of D.wins||[]){
       const pid=w.pid||tasks.get(w.tid)?.pid, p=projects.get(pid);
@@ -623,15 +641,16 @@ function rpgRecords(ds){
       if(cls){
         classWins[cls]=(classWins[cls]||0)+1;
         if(d>=recent&&d<=t)recentWins[cls]=(recentWins[cls]||0)+1;
-        credit(cls,10+(w.tid?5:0));
       }
+      const base=10+(w.tid?5:0), extra=credit(cls,base);
+      if(d===t)todayWinXP.set(w,base+extra);
     }
     for(const [id,level] of Object.entries(D.habits||{}))credit(habits.get(id),HXP[level]||0);
     credit('healer',Math.min((D.moods||[]).length,3)*2);
     bonusByDay[d]=bonus/10;
   }
   for(const cls of Object.keys(areaXP))areaXP[cls]/=10;
-  return {areaXP,classWins,recentWins,steps,planned,recentDays,bonusByDay};
+  return {areaXP,classWins,recentWins,steps,planned,recentDays,bonusByDay,todayWinXP};
 }
 
 const STATES=[['lie','누워 있음'],['low','기운 없음'],['sit','앉아 있음'],['move','움직일 수 있음'],['focus','집중 가능'],['none','쉬고 싶음']];
@@ -669,20 +688,26 @@ const DQ=[
   ['추천받은 일 하나 해보기',8,D=>(D.wins||[]).some(w=>w.pool)]
 ];
 const dailyQ=d=>DQ.map((q,i)=>[hsh(d+'q'+i),q]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);
-function weekQ(wk){let rec=0,hab=0,done=0,free=0;for(let i=0;i<7;i++){const D=days[addDays(wk,i)];if(!D)continue;if(hasRec(D))rec++;hab+=Object.keys(D.habits||{}).length;(D.wins||[]).forEach(w=>{if(w.tid)done++;else if(!w.pool)free++})}
+function weekQ(wk,omit){let rec=0,hab=0,done=0,free=0;for(let i=0;i<7;i++){const date=addDays(wk,i), D=days[date];if(date===omit||!D)continue;if(hasRec(D))rec++;hab+=Object.keys(D.habits||{}).length;(D.wins||[]).forEach(w=>{if(w.tid)done++;else if(!w.pool)free++})}
   return [['이번 주 4일 기록하기',rec,4],['습관 체크 10번',hab,10],['할 일 5개 완료',done,5],['계획에 없던 성취 3개',free,3]]}
 function stats(){
   const ds=Object.keys(days).filter(d=>hasRec(days[d])).sort();
-  const RPG=rpgRecords(ds);
+  const RPG=rpgRecords(ds), today=td(), thisWeek=weekStart(today);
   let xp=0,prev=null,back=0,wins=0,habitN=0,moodN=0;const per={},area={},weeks=new Set(),pw={};
   for(const d of ds){const D=days[d];let x=dayXP(D)+RPG.bonusByDay[d];
     if(prev&&diff(prev,d)>=3){x+=20;back++}prev=d;
     if(dailyQ(d).every(q=>q[2](D)))x+=15;
     per[d]=x;xp+=x;wins+=D.wins.length;habitN+=Object.keys(D.habits||{}).length;moodN+=(D.moods||[]).length;weeks.add(weekStart(d));
     D.wins.forEach(w=>{if(w.pid)pw[w.pid]=(pw[w.pid]||0)+1;const p=core.projects.find(p=>p.id===w.pid);const a=p?(p.area||p.name):'일상';area[a]=(area[a]||0)+10+(w.tid?5:0)})}
-  weeks.forEach(wk=>weekQ(wk).forEach(q=>{if(q[1]>=q[2])xp+=30}));
+  let todayXP=per[today]||0;
+  const beforeToday=weekQ(thisWeek,today);
+  weeks.forEach(wk=>weekQ(wk).forEach(([,value,target],i)=>{
+    if(value<target)return;
+    xp+=30;
+    if(wk===thisWeek&&beforeToday[i][1]<target)todayXP+=30;
+  }));
   xp=Math.max(core.rpg.xpFloor,Math.round(xp*10)/10);
-  const S={xp,per,back,rec:ds.length,wins,habitN,moodN,area,pw,...RPG,...lvl(xp)};
+  const S={xp,todayXP,per,back,rec:ds.length,wins,habitN,moodN,area,pw,...RPG,...lvl(xp)};
   S.achievements=achievements(S);
   const cls=core.rpg.cls||'novice';
   const weapon=Math.max(cls==='novice'?wins:RPG.classWins[cls]||0,core.rpg.weaponBest[cls]||0);
@@ -819,7 +844,7 @@ function cands(D){
 function moodButtons(action,selected){
   return MOODS.map(([,label,m])=>`<button type="button" class="face" data-act="${action}" data-v="${m}" aria-pressed="${selected===m}">${face(m)}<span>${label}</span></button>`).join('');
 }
-function renderToday(){
+function renderToday(S=stats()){
   const D=day(td()),state=currentState(D),timeLabel=n=>n===60?'1시간+':n+'분';
   $('#statePanel').hidden=!statePanelOpen;
   $('#statePill').setAttribute('aria-expanded',statePanelOpen);
@@ -848,6 +873,7 @@ function renderToday(){
   $('#doneList').innerHTML=wins.map((w,i)=>`<li>
     <button class="done-check${w.id===stampId?' stamped':''}" data-act="unwin" data-v="${i}" aria-label="${esc(w.text)} 완료 취소">${icon('checked')}</button>
     <span>${esc(w.text)}</span>${w.tid||w.pool?'<small class="task-badge">할 일에서</small>':''}
+    <small class="xp-badge">+${feedbackXP(S.todayWinXP.get(w))} XP</small>
   </li>`).join('');
   stampId=null;
 }
@@ -941,6 +967,12 @@ function render(){
   document.querySelectorAll('.tab').forEach(b=>{if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const S=stats();
   $('#lvChip').textContent=`Lv ${S.L} ${jobName(core.rpg.cls,core.rpg.tier,core.rpg.path)}`;
+  const bar=$('#hdrXpBar'), percent=100*S.into/S.need;
+  bar.firstElementChild.style.width=percent+'%';
+  bar.setAttribute('aria-valuenow',Math.round(percent*10)/10);
+  const [remaining,todayGain]=$('#hdrXpText').children;
+  remaining.textContent=S.L===100?'최고 레벨':`다음 레벨까지 ${feedbackXP(S.need-S.into)} XP`;
+  todayGain.textContent=`오늘 +${feedbackXP(S.todayXP)} XP`;
   $('#rpgSticker').src=rpgArt(currentArt());
   if(mode!=='init')rememberRpg(S);
   ({today:renderToday,proj:renderProj,hist:renderHist,me:renderMe})[view](S);
@@ -984,6 +1016,38 @@ function renderSheet(){
   $('#mEn').innerHTML=ENLV.map((l,i)=>`<button type="button" class="chip" data-act="se" data-v="${i}" aria-pressed="${sh.e===i}">${energyIcon(i)}${l}</button>`).join('');
 }
 const closeSheet=()=>{$('#sheet').hidden=true;showLevelNotice()};
+
+const feedbackXP=x=>{
+  const amount=Math.round(x*10)/10;
+  return (amount>0&&amount<1||amount%1===0.5?amount:Math.round(amount)).toLocaleString('ko-KR');
+};
+function withXpFeedback(anchor,action){
+  const before=stats().xp, rect=anchor?.getBoundingClientRect(), previousToast=toastT;
+  action();
+  const gain=Math.round((stats().xp-before)*10)/10;
+  if(gain<=0)return;
+  const label=`+${feedbackXP(gain)} XP`;
+  if(toastT===previousToast)toast(label+' · 기록했어요');
+  else $('#toast').prepend(label+' · ');
+
+  const bar=$('#hdrXpBar');
+  bar.classList.remove('shimmer');
+  void bar.offsetWidth;
+  bar.classList.add('shimmer');
+
+  const badge=document.createElement('div');
+  badge.className='xp-float';
+  badge.textContent=label;
+  badge.setAttribute('aria-hidden','true');
+  const x=rect?rect.left+rect.width/2:innerWidth/2;
+  const y=rect?rect.top-12:innerHeight/2;
+  badge.style.left=Math.max(48,Math.min(innerWidth-48,x))+'px';
+  badge.style.top=Math.max(38,Math.min(innerHeight-40,y))+'px';
+  if(badge.showPopover)badge.popover='manual';
+  document.body.append(badge);
+  badge.showPopover?.();
+  setTimeout(()=>badge.remove(),1200);
+}
 
 /* actions */
 const A={
@@ -1031,11 +1095,26 @@ const A={
   sm:(b,v)=>{sh.m=+v;renderSheet()},
   se:(b,v)=>{sh.e=sh.e===+v?null:+v;renderSheet()},
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b,b.dataset.v,e)}});
+const xpActions=new Set(['complete','tdone','habit','mood','rpgConfirm','rpgSwitchConfirm']);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');
+  if(!b||b.tagName==='SELECT')return;
+  const {act,v}=b.dataset, action=A[act];
+  if(!action)return;
+  e.preventDefault();
+  if(xpActions.has(act))withXpFeedback(b,()=>action(b,v,e));
+  else action(b,v,e);
+});
 document.addEventListener('change',e=>{const s=e.target;if(s.dataset&&s.dataset.act==='pstat'){const p=core.projects.find(x=>x.id===s.dataset.v);if(p){p.status=s.value;saveCore();render()}}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('pj')){d.open?open.add(d.dataset.id):open.delete(d.dataset.id)}},true);
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#sheet').hidden)closeSheet();else if(statePanelOpen){statePanelOpen=false;renderToday();$('#statePill').focus()}});
-const onSub=(id,fn)=>$(id).addEventListener('submit',e=>{e.preventDefault();if(mode==='init')return;fn()});
+const xpForms=new Set(['#winForm','#fWin','#fMood','#attractionForm']);
+const onSub=(id,fn)=>$(id).addEventListener('submit',e=>{
+  e.preventDefault();
+  if(mode==='init')return;
+  if(xpForms.has(id))withXpFeedback(e.submitter||e.currentTarget,fn);
+  else fn();
+});
 onSub('#winForm',()=>{const v=$('#winIn').value.trim();if(!v)return;addWin({text:v});$('#winIn').value='';saveDay();render();cheer()});
 onSub('#projForm',()=>{const n=$('#pName').value.trim();if(!n)return;core.projects.push({id:nid(),name:n,area:$('#pArea').value.trim(),status:'구상 중'});$('#pName').value='';$('#pArea').value='';saveCore();render();toast('구상 중에 넣었어요. 시작할 때 상태를 바꿔요')});
 onSub('#fTask',()=>{const v=$('#tTitle').value.trim();if(!v){$('#tTitle').focus();return}core.tasks.push({id:nid(),title:v,pid:$('#tProj').value,mins:sh.mins,en:sh.en,due:$('#tDue').value||null,created:td()});saveCore();closeSheet();render();toast('할 일을 추가했어요')});

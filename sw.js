@@ -1,15 +1,11 @@
-const CACHE = 'selfapp-v3-1';
-const CHARACTERS = [
-  'exp-basic.png', 'exp-joy.png', 'exp-overfocus.png', 'exp-panic.png',
-  'exp-tired.png', 'flat.png', 'front.png', 'pose-achieve.png',
-  'pose-blanket.png', 'pose-busy.png', 'pose-drained.png', 'pose-hello.png',
-  'pose-phone.png'
-].map(name => './assets/char/' + name);
+const CACHE = 'selfapp-v3-2';
+const MOOD_ICONS = ['energetic', 'calm', 'spacey', 'drained', 'overwhelmed']
+  .map(name => './assets/icons/mood-' + name + '.png');
 const RPG_PATH = new URL('./assets/rpg/', self.registration.scope).href;
 const RPG_IDS = ['novice', ...['warrior', 'mage', 'archer', 'healer'].flatMap(job =>
   ['1', '2a', '2b', '3a', '3b', '4a', '4b'].map(tier => job + '_' + tier)
 )];
-const ASSETS = ['./index.html', './assets/fonts/NanumDaSiSiJagHae.ttf', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', ...CHARACTERS];
+const ASSETS = ['./index.html', './assets/fonts/NanumDaSiSiJagHae.ttf', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './assets/char/front.png', ...MOOD_ICONS];
 const INDEX = new URL(ASSETS[0], self.registration.scope).href;
 const urls = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 

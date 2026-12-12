@@ -1,11 +1,11 @@
-const CACHE = 'selfapp-v3-5';
+const CACHE = 'selfapp-v3-6';
 const MOOD_ICONS = ['energetic', 'calm', 'spacey', 'drained', 'overwhelmed']
   .map(name => './assets/icons/mood-' + name + '.png');
 const RPG_PATH = new URL('./assets/rpg/', self.registration.scope).href;
 const RPG_IDS = ['novice', ...['warrior', 'mage', 'archer', 'healer'].flatMap(job =>
   ['1', '2a', '2b', '3a', '3b', '4a', '4b'].map(tier => job + '_' + tier)
 )];
-const ASSETS = ['./index.html', './assets/fonts/NanumDaSiSiJagHae.ttf', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './assets/char/front.png', ...MOOD_ICONS];
+const ASSETS = ['./index.html', './assets/fonts/NanumDaSiSiJagHae.ttf', './assets/fonts/NanumBaReunHiPi.woff2', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './assets/char/front.png', ...MOOD_ICONS];
 const INDEX = new URL(ASSETS[0], self.registration.scope).href;
 const urls = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 
@@ -44,6 +44,15 @@ self.addEventListener('message', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
+  // Keep controlled pages usable offline when the external stylesheets are unavailable.
+  if (request.destination === 'style' &&
+      (request.url.startsWith('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/') ||
+       request.url.startsWith('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:'))) {
+    event.respondWith(fetch(request).catch(() => new Response('', {
+      headers: {'Content-Type': 'text/css'},
+    })));
+    return;
+  }
   const navigation = request.mode === 'navigate' && request.url.startsWith(self.registration.scope);
   if (navigation || request.url === INDEX) {
     event.respondWith((async () => {

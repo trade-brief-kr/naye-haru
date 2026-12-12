@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>나의 하루 관리</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <style>
 @font-face{
   font-family:"Nanum DaSiSiJagHae";
@@ -12,6 +14,7 @@
   font-style:normal;
   font-display:swap;
 }
+@font-face{font-family:"Nanum BaReunHiPi";src:url("./assets/fonts/NanumBaReunHiPi.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;}
 </style>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#FBF9F4,#191a22);--card:light-dark(#FFFFFF,#23242e);--ink:light-dark(#161a2e,#eef0f7);--mut:light-dark(#5b6078,#a6abbf);--line:light-dark(#ECE7DC,#424254);--soft:light-dark(#F6F3ED,#2a2b38);--accent:#26337a;--accent-ink:light-dark(var(--accent),color-mix(in srgb,var(--accent) 36%,white));--accent-soft:color-mix(in srgb,var(--accent) 23%,var(--card));--accent-card:color-mix(in srgb,var(--accent) 6%,var(--card));--sun:#ffd23f;--grow:light-dark(#1f8a5b,#5fd39a);--warn:light-dark(#c8371e,#ff8a73);--sky1:light-dark(#bcd6ff,#1b2259);--sky2:light-dark(#fff4d6,#3a3470);--hill:light-dark(#9fd49a,#28523f);--hill2:light-dark(#7cc07a,#1e4434)}
@@ -19,10 +22,14 @@
 [data-theme=sage]{--accent:#4E7D5E}
 [data-theme=terracotta]{--accent:#AE573D}
 [data-theme=cocoa]{--accent:#6B5144}
+:root{--sans:"Pretendard Variable","Pretendard",system-ui,sans-serif}
+:root[data-font=ibm]{--sans:"IBM Plex Sans KR",system-ui,sans-serif}
+:root[data-font=bareunhipi]{--sans:"Nanum BaReunHiPi",system-ui,sans-serif}
+:root[data-font=bareunhipi] body{font-size:18px;line-height:1.5}
 a{color:var(--accent-ink)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%;height:100dvh;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif}
+body{margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%;height:100dvh;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
 #appScroll{overflow:auto;overscroll-behavior:contain;scroll-padding-block:12px}
 h1,h2,h3{font-family:var(--hand);font-weight:700;letter-spacing:-.01em;line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -338,6 +345,10 @@ textarea{min-height:110px;resize:vertical}
     <h3 id="themeTitle">테마 컬러</h3>
     <div id="themeSwatches" class="theme-swatches" role="group" aria-labelledby="themeTitle"></div>
   </section>
+  <section class="card v2" id="fontSettings" aria-labelledby="fontTitle">
+    <h3 id="fontTitle">글씨체</h3>
+    <div id="fontOptions" class="font-options" role="group" aria-labelledby="fontTitle"></div>
+  </section>
   <section class="card v2" id="backupBox">
     <h3>설치 / 기기 간 이동</h3>
     <p>아이폰에서는 Safari로 HTTPS 주소를 열고 공유 → 홈 화면에 추가를 눌러요.</p>
@@ -478,7 +489,7 @@ textarea{min-height:110px;resize:vertical}
 </dialog>
 
 <style>
-:root{--hand:"Nanum DaSiSiJagHae","Gothic A1",system-ui,sans-serif;--radius:16px;--shadow:0 3px 12px #2922180a}
+:root{--hand:"Nanum DaSiSiJagHae",var(--sans);--radius:16px;--shadow:0 3px 12px #2922180a}
 .view{gap:20px}
 .top{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:12px}
 .top h1{font-size:clamp(36px,10vw,48px)}
@@ -558,6 +569,9 @@ textarea{min-height:110px;resize:vertical}
 .plus .icon{width:24px;height:24px}
 .toast{bottom:calc(126px + env(safe-area-inset-bottom,0px));width:max-content}
 .toast .done-check{color:inherit;margin-right:6px;vertical-align:middle}
+.font-options{display:flex;flex-wrap:wrap;gap:6px}
+.font-options button{border:1px solid var(--line);border-radius:999px;background:var(--soft);padding:6px 12px;font-size:13px}
+.font-options button[aria-pressed=true]{border-color:var(--accent-ink);background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
 .theme-swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .theme-swatches button{background:none;border:0;padding:4px 0;display:grid;justify-items:center;align-content:start;gap:5px;line-height:1.3;font-size:12px;word-break:keep-all}
 .swatch{width:42px;height:42px;border-radius:50%;background:var(--accent);color:white;display:grid;place-items:center}
@@ -734,6 +748,8 @@ const MOODS=[['energetic','활기',5],['calm','평온',4],['spacey','멍함',3],
 const MOODL=Object.fromEntries(MOODS.map(([,label,value])=>[value,label]));
 const THEMES={navy:'네이비 · 기본',sage:'웜 세이지 그린',terracotta:'소프트 테라코타',cocoa:'웜 코코아 브라운'};
 const themeKey=value=>typeof value==='string'&&Object.hasOwn(THEMES,value)?value:'navy';
+const FONTS={pretendard:'Pretendard',ibm:'IBM Plex Sans KR',bareunhipi:'바른히피'};
+const fontKey=value=>typeof value==='string'&&Object.hasOwn(FONTS,value)?value:'pretendard';
 const ENLV=['방전','보통','충전'];
 const WINT=['업무','배움','어려운 실행','좋은 피드백','숫자 성과','자랑'];
 const LV=['','조금','목표만큼','목표 이상'];
@@ -826,7 +842,7 @@ function starter(){
 }
 const CORE_LISTS=['projects','tasks','habits','inbox','attractions','sessions','unblockLogs','dumpLogs'];
 const DAY_LISTS=['moods','wins','toolEntries'];
-const norm=c=>{for(const k of CORE_LISTS)if(!Array.isArray(c[k]))c[k]=[];c.rpg=normalizeRpg(c.rpg);c.theme=themeKey(c.theme);return c};
+const norm=c=>{for(const k of CORE_LISTS)if(!Array.isArray(c[k]))c[k]=[];c.rpg=normalizeRpg(c.rpg);c.theme=themeKey(c.theme);c.font=fontKey(c.font);return c};
 
 let core=norm(starter()),days={},mode='init',col=null,view='today',curTime=15,skip=0,cur=null,statePanelOpen=false,welcome=false,tEnd=0,tInt=null;
 const open=new Set();
@@ -871,27 +887,27 @@ async function boot(){
     clearTimeout(slow);
     if(mode!=='init')return;
     const savedCore=cs.exists?clone(cs.data()):null;
-    const repairTheme=savedCore&&savedCore.theme!==themeKey(savedCore.theme);
+    const repairSettings=savedCore&&(savedCore.theme!==themeKey(savedCore.theme)||savedCore.font!==fontKey(savedCore.font));
     if(savedCore)core=norm(savedCore);
     qs.docs.forEach(d=>{const x=d.data();if(x&&x.date)days[x.date]=clone(x)});
-    mode='db';ready(repairTheme);note('저장됨 · 나만 볼 수 있어요');
+    mode='db';ready(repairSettings);note('저장됨 · 나만 볼 수 있어요');
     col.doc('core').onSnapshot(s=>{if(!s.exists||s.metadata.hasPendingWrites||dirty.core||busy.core)return;core=norm(clone(s.data()));snapshot('core');render()},()=>{});
     col.where('date','>=',from).onSnapshot(q=>{q.docs.forEach(d=>{const x=d.data();if(!x||!x.date)return;const k='day-'+x.date;if(dirty[k]||busy[k]||d.metadata.hasPendingWrites)return;days[x.date]=clone(x);snapshot(k)});render()},()=>{});
   }catch(e){clearTimeout(slow);if(mode==='init')startLocal()}
 }
 function startLocal(){
-  let repairTheme=false;
+  let repairSettings=false;
   try{
     const stored=JSON.parse(localStorage.getItem('selfapp-v1')||'null');
     if(stored?.core){
-      repairTheme=stored.core.theme!==themeKey(stored.core.theme);
+      repairSettings=stored.core.theme!==themeKey(stored.core.theme)||stored.core.font!==fontKey(stored.core.font);
       core=norm(stored.core);
       days=stored.days||{};
     }
   }catch(e){}
-  mode='local';ready(repairTheme);note('이 기기에만 저장 중');
+  mode='local';ready(repairSettings);note('이 기기에만 저장 중');
 }
-function ready(repairTheme=false){
+function ready(repairSettings=false){
   snapshot('core');Object.keys(days).forEach(d=>snapshot('day-'+d));
   $('#load').hidden=true;
   const t=td(),last=core.lastVisit;
@@ -901,7 +917,7 @@ function ready(repairTheme=false){
     if(last&&diff(last,t)>=3)welcome=true;
     core.lastVisit=t;
   }
-  if(last!==t||repairTheme)saveCore();
+  if(last!==t||repairSettings)saveCore();
   render();
 }
 
@@ -1009,6 +1025,7 @@ function weekWins(wk){
 function renderMe(S){
   renderRpg(S);
   $('#themeSwatches').innerHTML=Object.entries(THEMES).map(([key,label])=>`<button data-act="theme" data-v="${key}" aria-pressed="${core.theme===key}"><span class="swatch" data-theme="${key}">${core.theme===key?icon('check'):''}</span>${label}</button>`).join('');
+  $('#fontOptions').innerHTML=Object.entries(FONTS).map(([key,label])=>`<button data-act="font" data-v="${key}" aria-pressed="${core.font===key}">${label}</button>`).join('');
   const t=td(),m0=t.slice(0,8)+'01',D=day(t);let wm=0,rec=0,ms=[];
   for(let i=44;i>=0;i--){const d=addDays(t,-i),X=days[d];
     if(d>=m0&&X)wm+=(X.wins||[]).length;
@@ -1074,6 +1091,7 @@ function render(){
   $('#welcome').hidden=!(welcome&&view==='today');
   const root=document.documentElement;
   root.dataset.theme=core.theme;
+  root.dataset.font=fontKey(core.font);
   $('meta[name="theme-color"]').content=getComputedStyle(root).getPropertyValue('--accent').trim();
   for(const v of ['today','proj','hist','me'])$('#v-'+v).hidden=v!==view;
   document.querySelectorAll('.tab').forEach(b=>{if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -1166,6 +1184,7 @@ const A={
   tab:(b,v)=>{if(v!=='hist'&&recognitionField===$('#dumpText'))stopRecognition();view=v;statePanelOpen=false;$('#appScroll').scrollTop=0;render()},
   statePanel:()=>{statePanelOpen=!statePanelOpen;renderToday()},
   theme:(b,v)=>{core.theme=themeKey(v);saveCore();render();$('#themeSwatches [aria-pressed=true]').focus()},
+  font:(b,v)=>{core.font=fontKey(v);saveCore();render();$('#fontOptions [aria-pressed=true]').focus()},
   state:(b,v)=>{const D=day(td());D.status=v;statePanelOpen=false;skip=0;stopT();saveDay();render();$('#statePill').focus();flipCard()},
   time:(b,v)=>{curTime=+v;statePanelOpen=false;skip=0;stopT();render();$('#statePill').focus();flipCard()},
   next:()=>{skip++;stopT();render();flipCard()},
@@ -1859,6 +1878,7 @@ function trackChanges(key){
     if(doc.name!==old.name)doc.nameUpdatedAt=Math.max(now,(old.nameUpdatedAt||0)+1);
     if(doc.sample!==old.sample)doc.sampleUpdatedAt=Math.max(now,(old.sampleUpdatedAt||0)+1);
     if(doc.theme!==old.theme)doc.themeUpdatedAt=Math.max(now,(old.themeUpdatedAt||0)+1);
+    if(doc.font!==old.font)doc.fontUpdatedAt=Math.max(now,(old.fontUpdatedAt||0)+1);
   }else{
     if(doc.focusId!==old.focusId)doc.focusUpdatedAt=Math.max(now,(old.focusUpdatedAt||0)+1);
     if(doc.status!==(old.status??null))doc.statusUpdatedAt=Math.max(now,(old.statusUpdatedAt||0)+1);
@@ -1926,7 +1946,8 @@ function validBackup(data){
   if(!object(data)||![undefined,1,2,3].includes(data.version)||!object(data.core)||!object(data.days))return false;
   const c=data.core;
   if(!optional(c.rpg,validRpg)||!optional(c.name,string)||!optional(c.lastVisit,validDate)||!optional(c.deleted,tombstones)||
-    !optional(c.nameUpdatedAt,validT)||!optional(c.sampleUpdatedAt,validT)||!optional(c.themeUpdatedAt,validT))return false;
+    !optional(c.nameUpdatedAt,validT)||!optional(c.sampleUpdatedAt,validT)||!optional(c.themeUpdatedAt,validT)||
+    (c.font!==undefined&&!string(c.font))||!optional(c.fontUpdatedAt,validT))return false;
   if(!CORE_LISTS.every(k=>(['attractions','sessions','unblockLogs','dumpLogs'].includes(k)&&c[k]===undefined)||
     validList(c[k],x=>safeId(x.id),coreValidators[k])))return false;
   return Object.entries(data.days).every(([date,d])=>validDate(date)&&object(d)&&(!d.date||d.date===date)&&
@@ -1995,7 +2016,7 @@ function applyBackup(replace){
     days=Object.fromEntries(Object.entries(data.days).map(([date,d])=>[date,{...d,date}]));
   }else{
     const current=core, merged=mergeDoc(current,imported,CORE_LISTS);
-    for(const field of ['name','sample','theme']){
+    for(const field of ['name','sample','theme','font']){
       const stamp=field+'UpdatedAt';
       const source=(imported[stamp]||0)>(current[stamp]||0)?imported:current;
       if(source[field]!==undefined)merged[field]=source[field];

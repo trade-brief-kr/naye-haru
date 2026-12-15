@@ -117,6 +117,10 @@ textarea{min-height:110px;resize:vertical}
 <main>
 <aside class="welcome" id="welcome" hidden><p id="welTxt">오랜만이야! 오늘부터 가볍게 시작해요.</p><button class="x" data-act="welclose" data-icon="close" aria-label="닫기"></button></aside>
 <section class="view" id="v-today">
+  <section class="today-block" id="dailyHabits" aria-labelledby="habitTitle">
+    <div class="today-heading"><h2 id="habitTitle">매일 습관 기르기</h2><div class="row"><small class="sm" id="habitSummary"></small><button class="chip" aria-label="습관 편집" data-act="editHabits">편집</button></div></div>
+    <div class="habits" id="habits"></div>
+  </section>
   <section class="today-block" aria-labelledby="recommendTitle">
     <div class="today-heading"><h2 id="recommendTitle">당장 하나 하기</h2><button class="chip state-pill" id="statePill" data-act="statePanel" aria-controls="statePanel" aria-expanded="false"></button></div>
     <div class="card" id="statePanel" hidden>
@@ -147,15 +151,40 @@ textarea{min-height:110px;resize:vertical}
 .pj .body{padding:0 16px 16px;display:grid;gap:10px}
 .tl{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .tl li{display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:12px;padding:2px 2px 2px 4px}
-.tl li span{flex:1;font-size:15px}
+.tl li>span{flex:1;min-width:0;font-size:15px}
+.tl .project-chip,.tl .x{flex:none}
 .ck{min-width:44px;min-height:44px;border:0;background:transparent;display:grid;place-items:center}
 .grp{font-family:var(--hand);font-size:18px;color:var(--mut);margin:6px 0 -4px}
 .warn{color:var(--warn);font-weight:600}
-  .habits{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-  .hb{border:1.5px solid var(--line);background:var(--bg);border-radius:16px;padding:10px 2px 8px;display:grid;justify-items:center;gap:2px;color:var(--mut)}
+  #habitEditor,#projectPicker,#habitAddForm,.project-edit,.pj .body,#projList,.tl{grid-template-columns:minmax(0,1fr)}
+  .hb .row small{margin-left:auto;text-align:right}
+  #habitEditor .v2-actions{justify-content:flex-end}
+  #projectChoices button{white-space:normal}
+  .habits,#habitRows,.hb,#taskForm{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+  .habits p{margin:0}
+  .hb{border:1.5px solid var(--line);background:var(--bg);border-radius:16px;padding:6px 10px 8px;gap:4px}
   .hb[data-on]{background:color-mix(in srgb,var(--grow) 12%,var(--bg));border-color:color-mix(in srgb,var(--grow) 45%,var(--bg))}
-  .hb b{color:var(--ink);font-size:14px;font-weight:700;word-break:keep-all;text-align:center;line-height:1.25}
-  .hb i{font-style:normal;font-size:12px;white-space:nowrap}
+  .hb svg{width:28px;height:28px;flex:none}
+  .hb .row,.tl li span,.pj-title span{min-width:0;overflow-wrap:anywhere}
+  .hb .seg,#taskMode{margin:0;padding:2px}
+  .hb .seg{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hb .seg button,#taskMode button{min-height:44px;padding:0 4px;font-size:14px}
+  .hb .seg button[aria-pressed=true]{background:color-mix(in srgb,var(--grow) 82%,var(--ink));color:var(--bg)}
+  #taskMode{grid-template-columns:repeat(2,minmax(74px,1fr))}
+  #habitRows article{border-bottom:1px solid var(--line);padding-bottom:8px;display:grid;gap:5px}
+  #habitRows button{padding:0 12px;min-width:44px}
+  #habitEditor :disabled{opacity:.5}
+  #taskForm select{flex:1;min-width:0}
+  #taskForm button{flex:none}
+  .tl .project-chip{min-width:44px;min-height:44px;padding:0;border:0;background:transparent;font-size:12px}
+  .tl .project-chip>span{display:block;max-width:7em;padding:3px 9px;border:1px solid var(--line);border-radius:22px;background:var(--bg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tl .project-chip:is(.loose,.move){color:var(--mut)}
+  .tl .project-chip.move>span{background:transparent}
+  #projList>.tl li{background:var(--card);border:1px solid var(--line);padding-block:8px}
+  .tl li span>.sm{display:block}
+  .pj-title .deadline-pill{margin-left:auto}
+  .pj summary h3:after{content:'⌄';color:var(--mut)}
+  .pj[open] summary h3:after{content:'⌃'}
   #sampleBox{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px 4px 12px;background:var(--accent-card);box-shadow:none}
   #sampleBox p{margin:0;font-size:13px;color:var(--mut)}
   #sampleBox button{min-height:36px;padding:0 10px;font-size:13px}
@@ -166,9 +195,16 @@ textarea{min-height:110px;resize:vertical}
   .deadline-pill{border:1px solid var(--accent-soft);border-radius:999px;background:var(--accent-card);color:var(--accent-ink);padding:2px 8px;font:700 12px/1.35 var(--sans);white-space:nowrap}
   </style>
 <section class="view" id="v-proj" hidden>
+  <div class="today-heading"><h2 id="projectTitle">할 일</h2>
+    <div class="seg" id="taskMode"><button data-act="taskMode" data-v="all">전체</button><button data-act="taskMode" data-v="groups">프로젝트별</button></div>
+  </div>
+  <form class="card" id="taskForm">
+    <input type="text" id="taskName" placeholder="할 일을 적어 보세요" aria-label="할 일 이름" required>
+    <div class="inl"><select id="taskProject" aria-label="프로젝트 (선택)"></select><button class="btn">+ 할 일 추가</button></div>
+  </form>
   <div class="card" id="sampleBox" hidden><p>예시 프로젝트와 할 일이 있어요.</p><button class="btn ghost" data-act="clearsample">예시 지우기</button></div>
   <section id="projectSection" aria-labelledby="projectTitle">
-    <h2 id="projectTitle" style="font-size:32px">프로젝트 목록</h2><p class="sm" id="projNote" style="margin:6px 0 10px"></p>
+    <p class="sm" id="projNote" style="margin:6px 0 10px"></p>
     <div id="projList"></div>
   </section>
   <details class="card" id="projFormBox"><summary class="add-summary">+ 새 프로젝트</summary>
@@ -193,13 +229,6 @@ textarea{min-height:110px;resize:vertical}
         <div id="dueBox" hidden><ul class="done" id="dueList"></ul></div>
         <div class="v2-actions"><button class="btn ghost" data-act="grad">대학원 마감 일정 넣기</button></div>
         <details id="allDue"><summary>모든 마감</summary><div class="v2-list" id="allDueList"></div></details>
-      </div>
-    </details>
-    <details class="card v2" id="habitSection">
-      <summary id="habitSummary">습관</summary>
-      <div class="v2">
-        <p class="sm">누를 때마다 조금 → 목표만큼 → 목표 이상</p>
-        <div class="habits" id="habits"></div>
       </div>
     </details>
   </div>
@@ -579,6 +608,23 @@ details[open]>.add-summary{margin-bottom:12px}
   @keyframes dump-release{to{opacity:0;transform:translateY(-24px)}}
   @media(prefers-reduced-motion:reduce){#dumpRelease{display:none}}
 </style>
+<dialog class="v2-dialog v2" id="habitEditor" aria-labelledby="habitEditTitle">
+  <div class="today-heading"><h2 id="habitEditTitle">습관 편집</h2><b id="habitCount"></b></div>
+  <div id="habitRows"></div>
+  <form class="v2" id="habitAddForm">
+    <input type="text" id="habitName" aria-label="새 습관 이름" placeholder="새 습관 이름" maxlength="40" required>
+    <input type="text" id="habitGoal" aria-label="새 습관 목표" placeholder="목표 (선택) 예: 물 2L" maxlength="60">
+    <button class="btn ghost" id="habitAdd">+ 습관 추가</button>
+  </form>
+  <p class="sm" id="habitLimit">습관은 5개까지 정할 수 있어요</p>
+  <div class="v2-actions"><button class="btn" data-act="saveHabits">저장</button><button class="btn ghost" data-act="closeHabits">닫기</button></div>
+</dialog>
+<dialog class="v2-dialog v2" id="projectPicker" aria-labelledby="pickerHeading">
+  <h2 id="pickerHeading">프로젝트 선택</h2>
+  <div id="projectChoices" class="v2-list"></div>
+  <form class="inl" id="pickerForm"><input type="text" id="pickerName" aria-label="새 프로젝트 이름" placeholder="프로젝트 이름" required><button class="btn">+ 새 프로젝트</button></form>
+  <button class="btn ghost" data-act="closePicker">닫기</button>
+</dialog>
 <dialog class="v2-dialog v2" id="sessionDialog" aria-labelledby="sessionHeading">
   <h3 id="sessionHeading">실험 세션 기록</h3>
   <form id="sessionForm" class="v2">
@@ -829,6 +875,7 @@ details.rpg[open]>summary{margin-bottom:10px}
       <h2 id="tutorialHeading2">「오늘」 탭 사용법</h2>
       <p>지금 컨디션과 시간만 고르면 딱 1개만 추천해 드려요.</p>
       <ol class="tutorial-examples">
+        <li data-icon="checked">매일 습관 기르기 · 오늘 한 만큼만 기록</li>
         <li data-icon="sun">당장 하나 하기</li>
         <li><img src="assets/icons/mood-calm.png" alt="" width="24" height="24">기분 1탭 기록</li>
         <li data-icon="checked">완료한 일 자동 정리</li>
@@ -844,7 +891,7 @@ details.rpg[open]>summary{margin-bottom:10px}
     <section class="tutorial-slide" hidden>
       <h2 id="tutorialHeading4">「진행중 · 기록 · 나」 둘러보기</h2>
       <ul class="tutorial-examples">
-        <li data-icon="projects"><span><b>진행중</b> · 프로젝트·할 일·마감</span></li>
+        <li data-icon="projects"><span><b>진행중</b> · 할 일 전체 보기와 프로젝트로 묶어 보기 · 마감</span></li>
         <li data-icon="book"><span><b>기록</b> · 내가 해낸 날들만 돌아보기</span></li>
         <li data-icon="person"><span><b>나</b> · 캐릭터 성장과 테마·글씨체·백업 설정</span></li>
       </ul>
@@ -1056,11 +1103,34 @@ function starter(){
   return {name:'',lastVisit:null,sample:true,inbox:[],
     projects:[['p1','해외 대학원 진학','학업','진행 중'],['p2','다이어트·체력','건강','진행 중'],['p3','하면한다영','창작','진행 중'],['p4','어학 역량 강화','외국어','준비 중'],['p5','결혼 준비','결혼','준비 중'],['p6','Underline','개인 브랜드','구상 중']].map(([id,name,area,status])=>({id,name,area,status,sample:true})),
     tasks:[mk('관심 있는 대학원 홈페이지 하나 열어보기','p1',2,'lie'),mk('지원 마감일 확인하기','p1',3,'lie'),mk('지원 요건 저장하기','p1',5,'sit'),mk('SOP 소재 3개 메모','p1',20,'focus'),mk('추천서 부탁 메일 쓰기','p1',15,'sit',4),mk('영어 듣기 15분','p4',15,'lie'),mk('누워서 스트레칭 1분','p2',1,'lie'),mk('산책 10분','p2',10,'move'),mk('다음 에피소드 아이디어 메모','p3',5,'lie')],
-    habits:[['h1','공부','5분'],['h2','스트레칭','1분'],['h3','움직이기','5분'],['h4','식생활','사진 한 장'],['h5','자기 기록','감정 한 번']].map(([id,name,goal])=>({id,name,goal}))};
+    habits:[],habitModel:2};
 }
 const CORE_LISTS=['projects','tasks','habits','inbox','attractions','sessions','unblockLogs','dumpLogs'];
 const DAY_LISTS=['moods','wins','toolEntries'];
-const norm=c=>{for(const k of CORE_LISTS)if(!Array.isArray(c[k]))c[k]=[];c.rpg=normalizeRpg(c.rpg);c.theme=themeKey(c.theme);c.font=fontKey(c.font);return c};
+const HABIT_MAX=5;
+const oldHabits=[['h1','공부','5분'],['h2','스트레칭','1분'],['h3','움직이기','5분'],['h4','식생활','사진 한 장'],['h5','자기 기록','감정 한 번']];
+function normalizeLevels(records){
+  for(const d of Object.values(records)){
+    d.habits??={};
+    for(const [id,l] of Object.entries(d.habits))if(l&&![1,2,3].includes(l))d.habits[id]=2;
+  }
+}
+function limitHabits(c){
+  for(const h of c.habits.splice(HABIT_MAX)){
+    c.deleted??={};c.deleted.habits??={};
+    c.deleted.habits[h.id]=Math.max(c.deleted.habits[h.id]||0,(h.updatedAt||h.t||0)+1);
+  }
+}
+function norm(c,records={}){
+  for(const k of CORE_LISTS)if(!Array.isArray(c[k]))c[k]=[];
+  normalizeLevels(records);
+  // Normalize each legacy copy before merging. A logged example on another device can still survive.
+  if(c.habitModel!==2&&c.sample)c.habits=c.habits.filter(h=>
+    !oldHabits.some(([id,name,goal])=>h.id===id&&h.name===name&&h.goal===goal)||
+    Object.values(records).some(d=>d.habits[h.id]));
+  c.habitModel=2;limitHabits(c);
+  c.rpg=normalizeRpg(c.rpg);c.theme=themeKey(c.theme);c.font=fontKey(c.font);return c;
+}
 
 let core=norm(starter()),days={},mode='init',col=null,view='today',curTime=15,skip=0,cur=null,statePanelOpen=false,welcome=false,tEnd=0,tInt=null;
 const TUTORIAL_SEEN='selfapp_tutorial_seen_v1';
@@ -1076,7 +1146,8 @@ try{
   const savedView=sessionStorage.getItem('selfapp-view');
   if(views.includes(savedView))view=savedView;
 }catch(e){}
-let showEmptyDays=false, meView='growth';
+let showEmptyDays=false, meView='growth',groupTasks=false;
+try{groupTasks=sessionStorage.getItem('selfapp-task-mode')==='groups'}catch(e){}
 const open=new Set();
 const emptyDay=date=>({date,habits:{},moods:[],wins:[],status:null});
 const day=d=>days[d]||(days[d]=emptyDay(d));
@@ -1130,12 +1201,12 @@ async function boot(){
     clearTimeout(slow);
     if(mode!=='init')return;
     const savedCore=cs.exists?clone(cs.data()):null;
-    const repairSettings=savedCore&&(savedCore.theme!==themeKey(savedCore.theme)||savedCore.font!==fontKey(savedCore.font));
-    if(savedCore)core=norm(savedCore);
+    const repairSettings=savedCore&&(savedCore.habitModel!==2||savedCore.theme!==themeKey(savedCore.theme)||savedCore.font!==fontKey(savedCore.font));
     qs.docs.forEach(d=>{const x=d.data();if(x&&x.date)days[x.date]=clone(x)});
+    if(savedCore)core=norm(savedCore,days);
     mode='db';ready(repairSettings,offerTutorial&&!cs.exists&&!qs.docs.length);note('저장됨 · 나만 볼 수 있어요');
-    col.doc('core').onSnapshot(s=>{if(mode!=='db'||!s.exists||s.metadata.hasPendingWrites||dirty.core||busy.core)return;core=norm(clone(s.data()));snapshot('core');render()},()=>{});
-    col.where('date','>=',from).onSnapshot(q=>{if(mode!=='db')return;q.docs.forEach(d=>{const x=d.data();if(!x||!x.date)return;const k='day-'+x.date;if(dirty[k]||busy[k]||d.metadata.hasPendingWrites)return;days[x.date]=clone(x);snapshot(k)});render()},()=>{});
+    col.doc('core').onSnapshot(s=>{if(mode!=='db'||!s.exists||s.metadata.hasPendingWrites||dirty.core||busy.core)return;core=norm(clone(s.data()),days);snapshot('core');render()},()=>{});
+    col.where('date','>=',from).onSnapshot(q=>{if(mode!=='db')return;q.docs.forEach(d=>{const x=d.data();if(!x||!x.date)return;const k='day-'+x.date;if(dirty[k]||busy[k]||d.metadata.hasPendingWrites)return;days[x.date]=clone(x);normalizeLevels({[x.date]:days[x.date]});snapshot(k)});render()},()=>{});
   }catch(e){clearTimeout(slow);if(mode==='init')startLocal()}
 }
 function startLocal(){
@@ -1143,10 +1214,10 @@ function startLocal(){
   try{
     const stored=JSON.parse(localStorage.getItem('selfapp-v1')||'null');
     if(stored?.core){
-      repairSettings=stored.core.theme!==themeKey(stored.core.theme)||stored.core.font!==fontKey(stored.core.font);
+      repairSettings=stored.core.habitModel!==2||stored.core.theme!==themeKey(stored.core.theme)||stored.core.font!==fontKey(stored.core.font);
       localOnly=stored.localOnly===true;
-      core=norm(stored.core);
       days=stored.days||{};
+      core=norm(stored.core,days);
     }
   }catch(e){}
   mode='local';ready(repairSettings,offerTutorial);note('이 기기에만 저장 중');
@@ -1192,6 +1263,7 @@ function renderToday(S=stats()){
   $('#stateChips').innerHTML=STATES.map(([k,l])=>`<button class="chip" data-act="state" data-v="${k}" aria-pressed="${state===k}">${icon(k)}${l}</button>`).join('');
   $('#timeChips').innerHTML=TIMES.map(n=>`<button class="chip" data-act="time" data-v="${n}" aria-pressed="${curTime===n}">${timeLabel(n)}</button>`).join('');
 
+  renderHabits(D);
   const choices=cands(D);
   if(!tInt)cur=choices[skip%choices.length];
   const project=pname(cur.pid);
@@ -1218,35 +1290,124 @@ function renderToday(S=stats()){
   </li>`).join('');
   stampId=null;
 }
+function renderHabits(D){
+  const n=core.habits.length, done=core.habits.filter(h=>D.habits[h.id]).length;
+  $('#habitSummary').textContent=n?`오늘 ${done}/${n}`:'';
+  $('#habits').innerHTML=n?'<p class="sm">오늘 한 만큼만 눌러요. 안 눌러도 괜찮아요.</p>'+core.habits.map(h=>{
+    const l=D.habits[h.id]||0;
+    return `<article class="hb" ${l?'data-on':''}><div class="row">${sprout(l)}<b>${esc(h.name)}</b><small class="sm">${esc(h.goal||'')}</small></div>
+      <div class="seg" role="group" aria-label="${esc(h.name)}">${[1,2,3].map(i=>`<button data-act="habit" data-v="${esc(h.id)}" data-level="${i}" aria-pressed="${i===l}">${LV[i]}</button>`).join('')}</div></article>`;
+  }).join(''):'<div class="card v2"><p class="sm">매일 조금씩 해 보고 싶은 습관을 5개까지 정해 보세요.</p><button class="btn ghost" data-act="editHabits">습관 정하기</button></div>';
+}
+let habitDraft=[],habitOriginal=[];
+function readHabits(){
+  $('#habitRows').querySelectorAll('article').forEach((row,i)=>{
+    habitDraft[i].name=row.querySelector('.habit-name').value.trim();
+    habitDraft[i].goal=row.querySelector('.habit-goal').value.trim();
+  });
+}
+function drawHabits(){
+  const n=habitDraft.length,full=n>=HABIT_MAX;
+  $('#habitCount').textContent=n+'/'+HABIT_MAX;
+  $('#habitLimit').hidden=!full;
+  for(const el of $('#habitAddForm').elements)el.disabled=full;
+  $('#habitRows').innerHTML=habitDraft.map((h,i)=>`<article>
+    <div class="inl"><input type="text" class="habit-name" aria-label="습관 이름 ${i+1}" maxlength="40" required value="${esc(h.name)}">
+    <button class="chip" data-act="habitUp" data-v="${i}" aria-label="위로" ${i?'':'disabled'}>↑</button>
+    <button class="chip" data-act="habitDown" data-v="${i}" aria-label="아래로" ${i<n-1?'':'disabled'}>↓</button></div>
+    <div class="inl"><input type="text" class="habit-goal" aria-label="습관 목표 ${i+1}" placeholder="목표 (선택) 예: 물 2L" maxlength="60" value="${esc(h.goal||'')}">
+    <button class="chip" data-act="habitDelete" data-v="${i}">삭제</button></div></article>`).join('');
+}
+function addHabit(name=$('#habitName').value,goal=$('#habitGoal').value){
+  if(habitDraft.length>=HABIT_MAX)return false;
+  if(!name.trim()){$('#habitName').focus();return false}
+  readHabits();
+  habitDraft.push({id:nid(),name:name.trim(),goal:goal.trim()});
+  $('#habitAddForm').reset();drawHabits();$('#habitName').focus();return true;
+}
+function moveHabit(i,j){
+  readHabits();
+  [habitDraft[i],habitDraft[j]]=[habitDraft[j],habitDraft[i]];drawHabits();
+}
+function saveHabits(){
+  if(($('#habitName').value||$('#habitGoal').value)&&!addHabit())return;
+  readHabits();
+  const empty=habitDraft.findIndex(h=>!h.name);
+  if(empty>=0){$('#habitRows').querySelectorAll('.habit-name')[empty].focus();return}
+  // Sync can finish while the editor is open. Preserve remote additions and untouched edits.
+  const original=new Map(habitOriginal.map(h=>[h.id,h])),latest=new Map(core.habits.map(h=>[h.id,h]));
+  const next=habitDraft.filter(h=>!original.has(h.id)||latest.has(h.id)).map(h=>{
+    const old=original.get(h.id);
+    return old&&old.name===h.name&&(old.goal||'')===h.goal?latest.get(h.id):h;
+  });
+  next.push(...core.habits.filter(h=>!original.has(h.id)));
+  if(same(habitDraft.map(h=>h.id),[...original.keys()])){
+    const order=[...latest.keys()];
+    next.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+  }
+  if(next.length>HABIT_MAX){$('#habitLimit').hidden=false;return}
+  core.habits=next;saveCore();$('#habitEditor').close();render();
+}
 function renderProjectExtras(){
-  const today=td(), D=days[today]||emptyDay(today);
-  const habitCount=core.habits.length, habitsDone=core.habits.filter(h=>D.habits[h.id]>0).length;
-  $('#habitSummary').textContent=habitCount?`습관 · 오늘 ${habitsDone}/${habitCount}`:'습관 · 아직 없어요';
-  $('#habits').innerHTML=core.habits.map(h=>{const l=D.habits[h.id]||0;return `<button class="hb" data-act="habit" data-v="${esc(h.id)}" ${l?'data-on':''} aria-label="${esc(h.name)} ${LV[l]||'안 함'}">${sprout(l)}<b>${esc(h.name)}</b><i>${l?LV[l]:esc(h.goal)}</i><i>30일 중 ${cnt30(h.id)}일</i></button>`}).join('');
+  const today=td();
   const due=core.tasks.filter(x=>!x.done&&!x.arch&&x.due&&diff(today,x.due)<=7&&(!x.preset||x.due>=today)).sort(deadlineOrder);
   $('#dueBox').hidden=!due.length;
   $('#dueList').innerHTML=due.map(x=>{const n=diff(today,x.due);return `<li><b style="color:${n<=1?'var(--warn)':'var(--accent-ink)'}">${n>0?'D-'+n:n<0?'D+'+(-n):'D-day'}</b><span>${esc(x.title)}${halfBadge(x)}</span><button class="ck" data-act="tdone" data-v="${esc(x.id)}" aria-label="완료">${icon('circle')}</button></li>`}).join('');
 }
 function cnt30(hid){let n=0;for(let i=0;i<30;i++){const D=days[addDays(td(),-i)];if(D&&D.habits&&D.habits[hid])n++}return n}
+const activeProjects=()=>core.projects.filter(p=>!['완료','종료'].includes(p.status));
+const projectOptions=()=>'<option value="">프로젝트 없음</option>'+activeProjects().map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
 const activeTasks=()=>core.tasks.filter(x=>!x.done&&!x.arch);
 const nextDeadline=(tasks,today)=>tasks.filter(x=>x.due&&x.due>=today).sort(deadlineOrder)[0];
-const deadlineLabel=(today,due)=>due===today?'D-DAY':`D-${diff(today,due)}`;
+const deadlineLabel=(today,due)=>due===today?'D-DAY':due<today?`D+${diff(due,today)}`:`D-${diff(today,due)}`;
 const halfBadge=x=>x.halfDone&&!x.done?'<small class="half-progress">50% · 시작이 반</small>':'';
-function taskLi(x,arch){return `<li>${arch?'':`<button class="ck" data-act="tdone" data-v="${esc(x.id)}" aria-label="완료">${icon('circle')}</button>`}<span>${esc(x.title)} <small class="sm">${x.mins}분 · ${ENL[x.en]||''}${x.due?' · ~'+esc(dlabel(x.due)):''}</small>${halfBadge(x)}</span>${arch?`<button class="btn ghost" data-act="unarch" data-v="${esc(x.id)}">다시 꺼내기</button>`:''}<button class="x" data-act="tdel" data-v="${esc(x.id)}" aria-label="삭제">×</button></li>`}
+function taskLi(x,arch=false,flat=false){
+  const name=pname(x.pid), badge=flat&&x.due?`<small class="deadline-pill">${deadlineLabel(td(),x.due)}</small>`:'';
+  const move=!flat&&name;
+  const label=move?'옮기기':name||'+ 프로젝트';
+  const chip=arch?'':`<button class="chip project-chip ${move?'move':name?'':'loose'}" data-act="pickProject" data-v="${esc(x.id)}" aria-label="${esc(move?'프로젝트 바꾸기: '+x.title:label)}" title="${esc(name||label)}"><span>${esc(label)}</span></button>`;
+  return `<li>${arch?'':`<button class="ck" data-act="tdone" data-v="${esc(x.id)}" aria-label="완료">${icon('circle')}</button>`}<span>${esc(x.title)} ${badge}<small class="sm">${x.mins}분 · ${ENL[x.en]||''}${x.due?' · ~'+esc(dlabel(x.due)):''}</small>${halfBadge(x)}</span>${chip}${arch?`<button class="btn ghost" data-act="unarch" data-v="${esc(x.id)}">다시 꺼내기</button>`:''}<button class="x" data-act="tdel" data-v="${esc(x.id)}" aria-label="삭제">×</button></li>`}
 function renderProj(){
+  for(const b of $('#taskMode').children)b.setAttribute('aria-pressed',String(groupTasks===(b.dataset.v==='groups')));
+  $('#projFormBox').hidden=$('#projNote').hidden=!groupTasks;
+  const select=$('#taskProject'), pid=select.value;
+  select.innerHTML=projectOptions();select.value=pid;
+  if(select.selectedIndex<0)select.selectedIndex=0;
   const act=core.projects.filter(p=>p.status==='진행 중').length;
   $('#projNote').innerHTML=`진행 중 ${act}개 · 3개 이하로 두는 게 좋아요${act>3?' <span class="warn">지금은 조금 많아요</span>':''}`;
   $('#sampleBox').hidden=![...core.projects,...core.tasks].some(x=>x.sample);
-  const live=activeTasks(), today=td();
-  const card=p=>{const ts=live.filter(x=>x.pid===p.id),dn=core.tasks.filter(x=>x.done&&x.pid===p.id).length;
-    const due=nextDeadline(ts,today);
+  const live=activeTasks().sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||String(a.created||'').localeCompare(String(b.created||''))), today=td();
+  const card=p=>{
+    const ts=live.filter(x=>x.pid===p.id),dn=core.tasks.filter(x=>x.done&&x.pid===p.id).length;
+    const due=nextDeadline(ts,today),id=esc(p.id);
     const badge=due?`<small class="deadline-pill">마감 ${deadlineLabel(today,due.due)}</small>`:'';
-    return `<details class="pj" data-id="${esc(p.id)}" ${open.has(p.id)?'open':''}><summary><h3 class="pj-title"><span>${esc(p.name)}</span>${badge}</h3><span class="sm">${esc(p.area||'')}${p.area?' · ':''}남은 할 일 ${ts.length}개 · 완료 ${dn}개</span>${ts[0]?`<span style="font-size:15px">다음: ${esc(ts[0].title)}</span>`:''}</summary><div class="body"><select data-act="pstat" data-v="${esc(p.id)}" aria-label="상태">${PSTAT.map(s=>`<option ${s===p.status?'selected':''}>${s}</option>`).join('')}</select><ul class="tl">${ts.map(x=>taskLi(x)).join('')}</ul><div class="row" style="flex-wrap:wrap"><button class="btn" data-act="addtask" data-v="${esc(p.id)}">${icon('plus')}할 일 추가</button><button class="btn ghost" data-act="pdel" data-v="${esc(p.id)}">프로젝트 삭제</button></div></div></details>`};
+    return `<details class="pj" data-id="${id}" ${open.has(p.id)?'open':''}>
+      <summary><h3 class="pj-title"><span>${esc(p.name)}</span>${badge}</h3>
+        <span class="sm">${esc(p.area||'')}${p.area?' · ':''}완료 ${dn}/${ts.length+dn}</span></summary>
+      <div class="body">
+        <ul class="tl">${ts.map(x=>taskLi(x)).join('')}</ul>
+        <div class="row" style="flex-wrap:wrap">
+          <button class="btn" data-act="addtask" data-v="${id}">${icon('plus')}할 일 추가</button>
+          <button class="btn ghost" data-act="editProject" aria-expanded="false">프로젝트 편집</button>
+        </div>
+        <form class="v2 project-edit" data-id="${id}" hidden>
+          <input type="text" name="projectName" aria-label="프로젝트 이름" required value="${esc(p.name)}">
+          <input type="text" name="area" aria-label="분야" placeholder="분야 (선택)" value="${esc(p.area||'')}">
+          <select name="status" aria-label="상태">${PSTAT.map(s=>`<option ${s===p.status?'selected':''}>${s}</option>`).join('')}</select>
+          <div class="v2-actions"><button class="btn">저장</button><button type="button" class="btn ghost" data-act="pdel" data-v="${id}">프로젝트 삭제</button></div>
+        </form>
+      </div></details>`;
+  };
   let h='';
-  for(const s of PSTAT){const ps=core.projects.filter(p=>p.status===s);if(ps.length)h+=`<p class="grp">${s}</p>`+ps.map(card).join('')}
-  const loose=live.filter(x=>!x.pid||!core.projects.some(p=>p.id===x.pid));
-  if(loose.length)h+=`<p class="grp">프로젝트 없는 할 일</p><ul class="tl">${loose.map(x=>taskLi(x)).join('')}</ul>`;
-  $('#projList').innerHTML=h||'<p class="sm">아직 프로젝트가 없어요. 아래에서 하나 만들어 보세요.</p>';
+  if(groupTasks){
+    for(const s of PSTAT){
+      const ps=core.projects.filter(p=>p.status===s);
+      if(ps.length)h+=`<p class="grp">${s}</p>`+ps.map(card).join('');
+    }
+    const loose=live.filter(x=>!pname(x.pid));
+    if(loose.length)h+=`<details class="pj" data-id="" ${open.has('')?'open':''}><summary><h3 class="pj-title">프로젝트 없음</h3><span class="sm">할 일 ${loose.length}개</span></summary><div class="body"><ul class="tl">${loose.map(x=>taskLi(x)).join('')}</ul></div></details>`;
+  }else if(live.length)h=`<ul class="tl">${live.map(x=>taskLi(x,false,true)).join('')}</ul>`;
+  $('#projList').innerHTML=h||`<p class="sm">${groupTasks?'아래에서 새 프로젝트를 만들 수 있어요.':'지금은 할 일이 없어요. 잠깐 쉬어 가요.'}</p>`;
   const ar=core.tasks.filter(x=>x.arch&&!x.done);
   $('#archBox').hidden=!ar.length;
   $('#archList').innerHTML=ar.map(x=>taskLi(x,1)).join('');
@@ -1340,7 +1501,7 @@ function renderHeader(S){
       const tasks=core.tasks.filter(x=>!x.done&&!x.arch);
       const date=td();
       const deadlines=tasks.filter(x=>x.due&&(!x.preset||x.due>=date)).length;
-      summary=[[tasks.length,'할 일'],[core.habits.length,'습관'],[deadlines,'마감']]
+      summary=[[tasks.length,'할 일'],[activeProjects().length,'프로젝트'],[deadlines,'마감']]
         .filter(([count])=>count).map(([count,label])=>`${label} ${count}개`).join(' · ')||'지금은 비어 있어요';
       break;
     }
@@ -1418,7 +1579,7 @@ function openSheet(k='task',pid='',opener){
 function renderSheet(){
   $('#seg').innerHTML=[['task','할 일'],['win','한 일'],['mood','감정'],['memo','메모']].map(([k,l])=>`<button type="button" data-act="seg" data-v="${k}" aria-pressed="${sh.k===k}">${l}</button>`).join('');
   $('#fTask').hidden=sh.k!=='task';$('#fWin').hidden=sh.k!=='win';$('#fMood').hidden=sh.k!=='mood';$('#fMemo').hidden=sh.k!=='memo';
-  const sel=$('#tProj');sel.innerHTML='<option value="">없음</option>'+core.projects.filter(p=>!['완료','종료'].includes(p.status)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');sel.value=sh.pid;
+  const sel=$('#tProj');sel.innerHTML=projectOptions();sel.value=sh.pid||'';if(sel.selectedIndex<0)sel.selectedIndex=0;
   $('#tMins').innerHTML=MINS.map(n=>`<button type="button" class="chip" data-act="smin" data-v="${n}" aria-pressed="${sh.mins===n}">${n}분</button>`).join('');
   $('#tEn').innerHTML=ENER.map(([k,l])=>`<button type="button" class="chip" data-act="sen" data-v="${k}" aria-pressed="${sh.en===k}">${l}</button>`).join('');
   $('#wType').innerHTML=WINT.map(w=>`<button type="button" class="chip" data-act="swt" data-v="${w}" aria-pressed="${sh.wt===w}">${w}</button>`).join('');
@@ -1527,14 +1688,31 @@ const A={
     skip=0;render();cheer();flipCard();
   },
   unwin:(b,v)=>{const D=day(td()),w=D.wins[+v];if(!w)return;if(w.tid){const x=core.tasks.find(y=>y.id===w.tid);if(x){x.done=false;x.doneAt=null;delete x.progress;saveCore()}}D.wins.splice(+v,1);saveDay();render()},
-  habit:(b,v)=>{const D=day(td()),l=((D.habits[v]||0)+1)%4;if(l)D.habits[v]=l;else delete D.habits[v];saveDay();render()},
+  editHabits:()=>{habitOriginal=clone(core.habits);habitDraft=clone(habitOriginal);$('#habitAddForm').reset();drawHabits();$('#habitEditor').showModal()},
+  closeHabits:()=>$('#habitEditor').close(),saveHabits,
+  habitUp:(b,v)=>moveHabit(+v,+v-1),habitDown:(b,v)=>moveHabit(+v,+v+1),
+  habitDelete:(b,v)=>{if(confirm('목록에서 이 습관을 지울까요? 그동안의 기록은 그대로 남아요.')){readHabits();habitDraft.splice(+v,1);drawHabits()}},
+  habit:(b,v)=>{const D=day(td()),l=+b.dataset.level;if(D.habits[v]===l)delete D.habits[v];else D.habits[v]=l;saveDay();render()},
+  taskMode:(b,v)=>{groupTasks=v==='groups';try{sessionStorage.setItem('selfapp-task-mode',v)}catch(e){}renderProj()},
+  pickProject:(b,v)=>{
+    const picker=$('#projectPicker');picker.dataset.task=v;$('#pickerForm').reset();
+    $('#projectChoices').innerHTML=[{id:'',name:'프로젝트 없음'},...activeProjects()].map(p=>
+      `<button class="btn ghost" data-act="assignProject" data-v="${esc(p.id)}">${esc(p.name)}</button>`).join('');
+    picker.showModal();
+  },
+  closePicker:()=>$('#projectPicker').close(),
+  assignProject:(b,v)=>assignProject(v),
   mood:(b,v)=>{const D=day(td());D.moods.push({id:nid(),t:Date.now(),m:+v});saveDay();render()},
   tdone:(b,v)=>{if(doneTask(v)){if(cur?.id===v)stopT();render();cheer()}},
   tdel:(b,v)=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='삭제?';b.style.color='var(--warn)';b.style.fontSize='14px';return}core.tasks=core.tasks.filter(x=>x.id!==v);saveCore();render()},
   unarch:(b,v)=>{const x=core.tasks.find(y=>y.id===v);if(x){x.arch=false;x.due=null;saveCore();render();toast('다시 꺼냈어요. 마감일은 지웠어요')}},
+  editProject:b=>{
+    const form=b.closest('.body').querySelector('.project-edit');
+    form.hidden=!form.hidden;b.setAttribute('aria-expanded',String(!form.hidden));
+  },
   pdel:(b,v)=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 삭제';return}core.projects=core.projects.filter(p=>p.id!==v);core.tasks.forEach(x=>{if(x.pid===v)x.pid=''});saveCore();render()},
   addtask:(b,v)=>openSheet('task',v,b),
-  clearsample:()=>{core.projects=core.projects.filter(p=>!p.sample);core.tasks=core.tasks.filter(x=>!x.sample);core.sample=false;saveCore();render();toast('예시를 지웠어요')},
+  clearsample:()=>{core.projects=core.projects.filter(p=>!p.sample);core.tasks=core.tasks.filter(x=>!x.sample);for(const x of core.tasks)if(x.pid&&!pname(x.pid))x.pid=null;core.sample=false;saveCore();render();toast('예시를 지웠어요')},
   totask:(b,v)=>{const x=core.inbox.find(y=>y.id===v);if(!x)return;addTask(x.text||'음성 녹음');core.inbox=core.inbox.filter(y=>y.id!==v);saveCore();render();toast('할 일로 옮겼어요')},
   ibdel:async(b,v)=>{
     if(!confirm('이 기록을 지울까요?'))return;
@@ -1568,10 +1746,10 @@ document.addEventListener('click',e=>{
   if(!action)return;
   e.preventDefault();
   if(toolXpActions.has(act))withXpFeedback(b,()=>action(b,v,e),'todayXP');
-  else if(xpActions.has(act))withXpFeedback(b,()=>action(b,v,e));
+  else if(xpActions.has(act))withXpFeedback(b,()=>action(b,v,e),act==='habit'?'todayXP':'xp');
   else action(b,v,e);
 });
-document.addEventListener('change',e=>{const s=e.target;if(s.dataset&&s.dataset.act==='pstat'){const p=core.projects.find(x=>x.id===s.dataset.v);if(p){p.status=s.value;saveCore();render()}}});
+$('#tProj').addEventListener('change',e=>{sh.pid=e.target.value});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('pj')){d.open?open.add(d.dataset.id):open.delete(d.dataset.id)}},true);
 document.addEventListener('keydown',e=>{
   if(tutorial.open&&e.key==='Tab'){keepDialogFocus(tutorial,e);return}
@@ -1599,6 +1777,26 @@ const onSub=(id,fn)=>$(id).addEventListener('submit',e=>{
   else fn();
 });
 onSub('#winForm',()=>{const v=$('#winIn').value.trim();if(!v)return;addWin({text:v});$('#winIn').value='';saveDay();render();cheer()});
+onSub('#habitAddForm',()=>addHabit());
+onSub('#taskForm',()=>{
+  const name=$('#taskName').value.trim();if(!name)return;
+  addTask(name,{pid:$('#taskProject').value||null});$('#taskForm').reset();saveCore();render();
+});
+function assignProject(pid){
+  const picker=$('#projectPicker'), task=core.tasks.find(x=>x.id===picker.dataset.task);
+  if(task){task.pid=pid||null;saveCore();render()}
+  picker.close();
+}
+onSub('#pickerForm',()=>{
+  const name=$('#pickerName').value.trim();if(!name)return;
+  const id=nid();core.projects.push({id,name,area:'',status:'구상 중'});assignProject(id);
+});
+$('#projList').addEventListener('submit',e=>{
+  e.preventDefault();
+  const form=e.target,p=core.projects.find(x=>x.id===form.dataset.id),name=form.elements.projectName.value.trim();
+  if(!p||!name)return;
+  p.name=name;p.area=form.elements.area.value.trim();p.status=form.elements.status.value;saveCore();render();
+});
 onSub('#projForm',()=>{const n=$('#pName').value.trim();if(!n)return;core.projects.push({id:nid(),name:n,area:$('#pArea').value.trim(),status:'구상 중'});$('#pName').value='';$('#pArea').value='';saveCore();render();$('#projFormBox').open=false;$('#projFormBox summary').focus();toast('구상 중에 넣었어요. 시작할 때 상태를 바꿔요')});
 function addTask(title,{pid='',mins=5,en='sit',due=null}={}){
   const task={id:nid(),title,pid,mins,en,due,created:td()};
@@ -2266,6 +2464,8 @@ async function resetAll(){
   stopT();resetUnblock();discardVoice();stopRecognition();voiceBusy=false;
   core=clean;days={};snapshots.clear();snapshot('core');
   offerTutorial=welcome=showEmptyDays=false;
+  groupTasks=false;habitDraft=[];habitOriginal=[];
+  try{sessionStorage.removeItem('selfapp-task-mode')}catch(e){}
   open.clear();selectedRecords.clear();levelNotice=pendingImport=cur=stampId=null;
   curTime=15;skip=cheerIndex=0;sessionId=deadlineId='';toolMode='unblock';
   sh={k:'task',mins:5,en:'sit',m:0,e:null,wt:null,pid:''};
@@ -2322,6 +2522,8 @@ function trackChanges(key){
     }
   }
   if(isCore){
+    if(!same(doc.habits.map(h=>h.id),(old.habits||[]).map(h=>h.id)))
+      doc.habitOrderUpdatedAt=Math.max(now,(old.habitOrderUpdatedAt||0)+1);
     if(doc.name!==old.name)doc.nameUpdatedAt=Math.max(now,(old.nameUpdatedAt||0)+1);
     stampSample(doc,old,now);
     if(doc.theme!==old.theme)doc.themeUpdatedAt=Math.max(now,(old.themeUpdatedAt||0)+1);
@@ -2336,7 +2538,7 @@ function trackChanges(key){
   }
   snapshot(key);
 }
-function backupData(){return {version:3,exportedAt:new Date().toISOString(),core,days}}
+function backupData(){return {version:4,exportedAt:new Date().toISOString(),core,days}}
 const fileName=()=>`selfapp-backup-${td()}.json`;
 const backupBlob=()=>new Blob([JSON.stringify(backupData(),null,2)],{type:'application/json'});
 const backupFile=()=>new File([backupBlob()],fileName(),{type:'application/json'});
@@ -2355,7 +2557,7 @@ const validTextEntry=x=>string(x.text)&&validT(x.t)&&optional(x.audioId,safeId)&
 const coreValidators={
   projects:x=>string(x.name)&&optional(x.area,string)&&PSTAT.includes(x.status),
   tasks:x=>string(x.title)&&optional(x.due,v=>v===''||validDate(v))&&optional(x.doneAt,validDate)&&optional(x.pid,string)&&number(x.mins)&&x.mins>0&&Object.hasOwn(ENL,x.en)&&optional(x.progress,v=>number(v)&&v>=0&&v<=100)&&optional(x.halfDone,boolean),
-  habits:x=>string(x.name)&&string(x.goal),
+  habits:x=>string(x.name)&&!!x.name.trim()&&optional(x.goal,string),
   inbox:validTextEntry,
   attractions:x=>validTextEntry(x)&&validDate(x.date)&&optional(x.experiment,v=>v===''||Object.hasOwn(EXPERIMENTS,v)),
   unblockLogs:x=>validDate(x.date)&&validT(x.t)&&safeId(x.taskId)&&string(x.title)&&string(x.blocker)&&string(x.first)&&['today','five'].includes(x.action)&&[0,20].includes(x.xp),
@@ -2390,16 +2592,16 @@ function mergeRpg(a,b){
     rewards:[...rewards.values()]};
 }
 function validBackup(data){
-  if(!object(data)||![undefined,1,2,3].includes(data.version)||!object(data.core)||!object(data.days))return false;
+  if(!object(data)||![undefined,1,2,3,4].includes(data.version)||!object(data.core)||!object(data.days))return false;
   const c=data.core;
-  if(!optional(c.rpg,validRpg)||!optional(c.name,string)||!optional(c.lastVisit,validDate)||!optional(c.deleted,tombstones)||
+  if(!optional(c.habitModel,v=>v===1||v===2)||!optional(c.habitOrderUpdatedAt,validT)||!optional(c.rpg,validRpg)||!optional(c.name,string)||!optional(c.lastVisit,validDate)||!optional(c.deleted,tombstones)||
     !optional(c.nameUpdatedAt,validT)||!optional(c.sampleUpdatedAt,validT)||!optional(c.themeUpdatedAt,validT)||
     (c.font!==undefined&&!string(c.font))||!optional(c.fontUpdatedAt,validT))return false;
   if(!CORE_LISTS.every(k=>(['attractions','sessions','unblockLogs','dumpLogs'].includes(k)&&c[k]===undefined)||
     validList(c[k],x=>safeId(x.id),coreValidators[k])))return false;
   return Object.entries(data.days).every(([date,d])=>validDate(date)&&object(d)&&(!d.date||d.date===date)&&
     optional(d.status,v=>STATES.some(([s])=>s===v))&&optional(d.statusUpdatedAt,validT)&&
-    object(d.habits)&&Object.entries(d.habits).every(([k,v])=>safeId(k)&&[1,2,3].includes(v))&&
+    object(d.habits)&&Object.entries(d.habits).every(([k,v])=>safeId(k)&&([1,2,3].includes(v)||((data.version||1)<4&&!!v)))&&
     optional(d.focusId,safeId)&&optional(d.focusUpdatedAt,validT)&&
     (d.toolEntries===undefined||validList(d.toolEntries,x=>safeId(x.id),x=>
       (x.kind==='unblock'&&safeId(x.taskId)&&x.id==='unblock:'+x.taskId&&x.xp===20&&optional(x.cls,c=>Object.hasOwn(JOBS,c)))||
@@ -2419,7 +2621,8 @@ function mergeDoc(a,b,lists){
     for(const x of [...(a[field]||[]),...(b[field]||[])]){
       const id=entryKey(x), previous=entries.get(id);
       if((own(clocks,id)||-1)>=versionOf(x))continue;
-      if(!previous||versionOf(x)>versionOf(previous))entries.set(id,x);
+      const tie=previous&&versionOf(x)===versionOf(previous)&&['habits','tasks'].includes(field);
+      if(!previous||versionOf(x)>versionOf(previous)||(tie&&JSON.stringify(x)>JSON.stringify(previous)))entries.set(id,x);
     }
     result[field]=Array.from(entries.values());
     if(Object.keys(clocks).length)deleted[field]=clocks;
@@ -2444,7 +2647,10 @@ function mergeDay(a,b,date){
   const habits=[];
   for(const id of new Set([...Object.keys(a.habits),...Object.keys(b.habits)])){
     const at=own(a.habitTimes,id)||0, bt=own(b.habitTimes,id)||0;
-    const value=bt>at?own(b.habits,id):at>bt?own(a.habits,id):own(a.habits,id)??own(b.habits,id);
+    const left=own(a.habits,id),right=own(b.habits,id);
+    // For simultaneous taps prefer a clear, then the higher level. Unstamped logs are legacy records.
+    let value=bt>at?right:left;
+    if(at===bt)value=at&&(!left||!right)?undefined:Math.max(left||0,right||0)||undefined;
     if(value!==undefined)habits.push([id,value]);
   }
   result.habits=Object.fromEntries(habits);
@@ -2509,10 +2715,10 @@ function syncDoc(next){
   return doc;
 }
 async function contentHash(doc){
-  // Devices retain their own list order. Compare keyed records independently of that order.
+  // Habit order is shared. Other lists are compared independently of local display order.
   const data=clone({core:doc.core,days:doc.days});
   const byId=(a,b)=>entryKey(a)<entryKey(b)?-1:entryKey(a)>entryKey(b)?1:0;
-  for(const k of CORE_LISTS)data.core[k]?.sort(byId);
+  for(const k of CORE_LISTS)if(k!=='habits')data.core[k]?.sort(byId);
   data.core.rpg?.rewards?.sort(byId);
   for(const d of Object.values(data.days))for(const k of DAY_LISTS)d[k]?.sort(byId);
   const bytes=syncEncoder.encode(JSON.stringify(data,(_,v)=>object(v)?
@@ -2569,7 +2775,7 @@ async function decryptSync(state,data){
 }
 
 function mergeIncoming(data){
-  const imported=norm(clone(data.core)),previous=days;
+  const imported=norm(clone(data.core),data.days),previous=days;
   const current=core, merged=mergeDoc(current,imported,CORE_LISTS);
   for(const field of ['name','sample','theme','font']){
     const stamp=field+'UpdatedAt';
@@ -2577,6 +2783,13 @@ function mergeIncoming(data){
     if(source[field]!==undefined)merged[field]=source[field];
     merged[stamp]=source[stamp]||0;
   }
+  // Keep ordering independent of per-item edits. Break simultaneous changes by ID sequence.
+  const ids=c=>c.habits.map(h=>h.id), a=current.habitOrderUpdatedAt||0,b=imported.habitOrderUpdatedAt||0;
+  const first=(b>a||b===a&&JSON.stringify(ids(imported))>JSON.stringify(ids(current)))?imported:current;
+  const order=[...ids(first),...ids(first===current?imported:current)];
+  merged.habitOrderUpdatedAt=Math.max(a,b);
+  merged.habits.sort((x,y)=>order.indexOf(x.id)-order.indexOf(y.id));
+  limitHabits(merged);
   merged.rpg=mergeRpg(current.rpg,imported.rpg);
   merged.lastVisit=[current.lastVisit,imported.lastVisit].filter(Boolean).sort().at(-1)||null;
   merged.inbox.sort((a,b)=>b.t-a.t);
@@ -2846,7 +3059,7 @@ function applyBackup(replace){
   if(!pendingImport)return;
   const data=pendingImport;
   saveIncoming(replace?{
-    core:norm(data.core),
+    core:norm(data.core,data.days),
     days:Object.fromEntries(Object.entries(data.days).map(([date,d])=>[date,{...d,date}]))
   }:mergeIncoming(data));
   levelNotice=null;selectedRecords.clear();skip=0;welcome=0;stopT();resetUnblock();

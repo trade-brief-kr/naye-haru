@@ -1,4 +1,4 @@
-const CACHE = 'selfapp-v3-10';
+const CACHE = 'selfapp-v3-11';
 const MOOD_ICONS = ['energetic', 'calm', 'spacey', 'drained', 'overwhelmed']
   .map(name => './assets/icons/mood-' + name + '.png');
 const RPG_PATH = new URL('./assets/rpg/', self.registration.scope).href;

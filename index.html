@@ -101,6 +101,10 @@ input[type=text],input[type=date],select,textarea{min-height:46px;border:1.5px s
 textarea{min-height:110px;resize:vertical}
 .btn{min-height:46px;border-radius:12px;border:0;padding:0 16px;background:var(--accent);color:white;font-weight:700;white-space:nowrap}
 .ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.danger{color:light-dark(#9d4040,#f5aaa7);border:1px solid currentColor;background:transparent}
+#resetDialog .v2-actions{display:grid;grid-template-columns:1fr 1fr}
+#resetDialog .btn{padding-inline:6px;white-space:normal}
+#resetDialog h2{font-size:28px;word-break:keep-all}
 .x{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--mut);font-size:22px;border-radius:12px}
 .welcome{background:color-mix(in srgb,var(--sun) 30%,var(--bg));border-radius:18px;padding:16px 8px 16px 18px;display:flex;gap:8px;align-items:flex-start}
 .welcome h3{font-size:22px;margin-bottom:4px}
@@ -372,6 +376,13 @@ details[open]>.add-summary{margin-bottom:12px}
       <input type="file" id="importFile" accept=".json,application/json" hidden>
       <p id="importStatus" role="status" hidden></p>
     </section>
+    <section class="card v2" aria-labelledby="resetTitle">
+      <h3 id="resetTitle">처음부터 다시 시작</h3>
+      <p>기록·할 일·습관·XP·레벨을 모두 지우고 처음 상태로 돌아가요. 이 기기에만 적용돼요.</p>
+      <div class="v2-actions">
+        <button class="btn danger" id="resetOpen" data-act="openReset" aria-haspopup="dialog">처음부터 다시 시작</button>
+      </div>
+    </section>
   </div>
 </section>
 </main>
@@ -563,6 +574,27 @@ details[open]>.add-summary{margin-bottom:12px}
     <div class="v2-actions"><button class="btn" id="voiceSave">생각 보관함에 담기</button><button type="button" class="btn ghost" data-act="closeDialog">닫기</button></div>
   </form>
   <details id="audioLibrary"><summary>이 기기의 녹음</summary><div class="v2-list" id="audioList"></div></details>
+</dialog>
+<dialog class="v2-dialog v2" id="resetDialog" aria-labelledby="resetHeading">
+  <h2 id="resetHeading">처음부터 다시 시작할까요?</h2>
+  <div class="v2" id="resetBackup">
+    <p>지우기 전에 백업을 먼저 받아 두면 나중에 다시 불러올 수 있어요. 음성 녹음은 백업에 포함되지 않아요.</p>
+    <button class="btn ghost" data-act="exportBackup">백업 내려받기</button>
+    <div class="v2-actions">
+      <button class="btn ghost" data-act="closeDialog" autofocus>취소</button>
+      <button class="btn" data-act="resetNext">다음</button>
+    </div>
+  </div>
+  <div class="v2" id="resetFinal" hidden>
+    <p>음성 녹음을 포함한 모든 기록이 지워져요. 이 작업은 되돌릴 수 없어요.</p>
+    <label for="resetConfirmInput">확인을 위해 초기화 라고 입력해 주세요</label>
+    <input type="text" id="resetConfirmInput" autocomplete="off">
+    <p id="resetError" role="alert" hidden>저장 공간에 접근할 수 없어요. 브라우저 설정을 확인해 주세요.</p>
+    <div class="v2-actions">
+      <button class="btn ghost" data-act="closeDialog">취소</button>
+      <button class="btn danger" id="resetErase" data-act="resetAll" disabled>모두 지우기</button>
+    </div>
+  </div>
 </dialog>
 <dialog class="v2-dialog v2" id="importDialog" aria-labelledby="importHeading">
   <h3 id="importHeading">백업 파일 가져오기</h3>
@@ -991,7 +1023,10 @@ const norm=c=>{for(const k of CORE_LISTS)if(!Array.isArray(c[k]))c[k]=[];c.rpg=n
 
 let core=norm(starter()),days={},mode='init',col=null,view='today',curTime=15,skip=0,cur=null,statePanelOpen=false,welcome=false,tEnd=0,tInt=null;
 const TUTORIAL_SEEN='selfapp_tutorial_seen_v1';
-let offerTutorial=false;
+function emptyCore(){
+  return norm({name:'',lastVisit:td(),sample:false,theme:core.theme,font:core.font});
+}
+let offerTutorial=false, localOnly=false, resetGeneration=0;
 try{
   offerTutorial=['selfapp-v1','selfapp-record-mode',TUTORIAL_SEEN].every(key=>localStorage.getItem(key)===null);
 }catch(e){}
@@ -1002,39 +1037,50 @@ try{
 }catch(e){}
 let showEmptyDays=false, meView='growth';
 const open=new Set();
-const day=d=>days[d]||(days[d]={date:d,habits:{},moods:[],wins:[],status:null});
+const emptyDay=date=>({date,habits:{},moods:[],wins:[],status:null});
+const day=d=>days[d]||(days[d]=emptyDay(d));
 const pname=id=>(core.projects.find(p=>p.id===id)||{}).name||'';
 
 /* saving: one write at a time per document */
 const dirty={},busy={},tmr={};
+function writeLocal(core,days){
+  localStorage.setItem('selfapp-v1',JSON.stringify({core,days,localOnly:localOnly||undefined}));
+}
 function persist(key){if(mode==='init')return;trackChanges(key);dirty[key]=1;clearTimeout(tmr[key]);if(mode==='local')flush(key);else tmr[key]=setTimeout(()=>flush(key),600)}
 const saveCore=()=>persist('core'),saveDay=(d=td())=>persist('day-'+d);
 async function flush(key){
   if(busy[key]||!dirty[key])return;dirty[key]=0;busy[key]=1;
+  const generation=resetGeneration;
   let retry=false;
   try{
     if(mode==='db'){const body=key==='core'?core:days[key.slice(4)];await col.doc(key).set(clone(body))}
-    else localStorage.setItem('selfapp-v1',JSON.stringify({core,days}));
+    else writeLocal(core,days);
+    if(generation!==resetGeneration)return;
     note(mode==='db'?'저장됨 · 나만 볼 수 있어요':'이 기기에만 저장 중');
   }catch(e){
+    if(generation!==resetGeneration)return;
     retry=true;
     const c=e&&e.code;
-    if(c==='unavailable'){dirty[key]=1;setTimeout(()=>flush(key),1200+Math.random()*1500)}
+    if(c==='unavailable'){dirty[key]=1;tmr[key]=setTimeout(()=>flush(key),1200+Math.random()*1500)}
     else note((c==='quota_exceeded'||e?.name==='QuotaExceededError')?'저장 공간이 가득 찼어요':'저장하지 못했어요. 잠시 뒤 다시 시도돼요');
-    if(mode==='db'&&c!=='unavailable'&&c!=='invalid_argument'&&c!=='revoked'){dirty[key]=1;setTimeout(()=>flush(key),5000)}
+    if(mode==='db'&&c!=='unavailable'&&c!=='invalid_argument'&&c!=='revoked'){dirty[key]=1;tmr[key]=setTimeout(()=>flush(key),5000)}
   }
   busy[key]=0;if(dirty[key]&&!retry)flush(key);
 }
 const note=t=>{$('#note').textContent=t};
 let toastT;
-function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,1800)}
+function toast(t,duration=1800){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,duration)}
 
 /* loading */
 async function boot(){
   let db=null,id=null;
   try{if(window.claude&&claude.use){const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);db=d;if(u)id=await u.id()}}catch(e){}
   if(mode!=='init')return;
-  if(!db||!id){startLocal();return}
+  // A device-only reset must not restore remote documents on the next launch.
+  if(db&&id){
+    try{localOnly=JSON.parse(localStorage.getItem('selfapp-v1'))?.localOnly===true}catch(e){}
+  }
+  if(!db||!id||localOnly){startLocal();return}
   col=db.collection('data/users/'+id);
   const from=addDays(td(),-45);
   const slow=setTimeout(()=>{$('#loadMsg').textContent='연결이 늦어요. 조금 더 기다리거나, 이번엔 이 기기에만 저장할 수 있어요.';$('#localBtn').hidden=false},10000);
@@ -1047,8 +1093,8 @@ async function boot(){
     if(savedCore)core=norm(savedCore);
     qs.docs.forEach(d=>{const x=d.data();if(x&&x.date)days[x.date]=clone(x)});
     mode='db';ready(repairSettings,offerTutorial&&!cs.exists&&!qs.docs.length);note('저장됨 · 나만 볼 수 있어요');
-    col.doc('core').onSnapshot(s=>{if(!s.exists||s.metadata.hasPendingWrites||dirty.core||busy.core)return;core=norm(clone(s.data()));snapshot('core');render()},()=>{});
-    col.where('date','>=',from).onSnapshot(q=>{q.docs.forEach(d=>{const x=d.data();if(!x||!x.date)return;const k='day-'+x.date;if(dirty[k]||busy[k]||d.metadata.hasPendingWrites)return;days[x.date]=clone(x);snapshot(k)});render()},()=>{});
+    col.doc('core').onSnapshot(s=>{if(mode!=='db'||!s.exists||s.metadata.hasPendingWrites||dirty.core||busy.core)return;core=norm(clone(s.data()));snapshot('core');render()},()=>{});
+    col.where('date','>=',from).onSnapshot(q=>{if(mode!=='db')return;q.docs.forEach(d=>{const x=d.data();if(!x||!x.date)return;const k='day-'+x.date;if(dirty[k]||busy[k]||d.metadata.hasPendingWrites)return;days[x.date]=clone(x);snapshot(k)});render()},()=>{});
   }catch(e){clearTimeout(slow);if(mode==='init')startLocal()}
 }
 function startLocal(){
@@ -1057,6 +1103,7 @@ function startLocal(){
     const stored=JSON.parse(localStorage.getItem('selfapp-v1')||'null');
     if(stored?.core){
       repairSettings=stored.core.theme!==themeKey(stored.core.theme)||stored.core.font!==fontKey(stored.core.font);
+      localOnly=stored.localOnly===true;
       core=norm(stored.core);
       days=stored.days||{};
     }
@@ -1096,7 +1143,7 @@ function moodButtons(action,selected){
   return MOODS.map(([,label,m])=>`<button type="button" class="face" data-act="${action}" data-v="${m}" aria-pressed="${selected===m}">${face(m)}<span>${label}</span></button>`).join('');
 }
 function renderToday(S=stats()){
-  const D=day(td()),state=currentState(D),timeLabel=n=>n===60?'1시간+':n+'분';
+  const D=days[td()]||emptyDay(td()),state=currentState(D),timeLabel=n=>n===60?'1시간+':n+'분';
   $('#statePanel').hidden=!statePanelOpen;
   $('#statePill').setAttribute('aria-expanded',statePanelOpen);
   $('#statePill').innerHTML=`${STATES.find(([key])=>key===state)[1]} · ${timeLabel(curTime)}${icon('chevron')}`;
@@ -1130,7 +1177,7 @@ function renderToday(S=stats()){
   stampId=null;
 }
 function renderProjectExtras(){
-  const today=td(), D=day(today);
+  const today=td(), D=days[today]||emptyDay(today);
   const habitCount=core.habits.length, habitsDone=core.habits.filter(h=>D.habits[h.id]>0).length;
   $('#habitSummary').textContent=habitCount?`습관 · 오늘 ${habitsDone}/${habitCount}`:'습관 · 아직 없어요';
   $('#habits').innerHTML=core.habits.map(h=>{const l=D.habits[h.id]||0;return `<button class="hb" data-act="habit" data-v="${esc(h.id)}" ${l?'data-on':''} aria-label="${esc(h.name)} ${LV[l]||'안 함'}">${sprout(l)}<b>${esc(h.name)}</b><i>${l?LV[l]:esc(h.goal)}</i><i>30일 중 ${cnt30(h.id)}일</i></button>`}).join('');
@@ -1215,7 +1262,7 @@ function renderMe(S){
   renderRpg(S);
   $('#themeSwatches').innerHTML=Object.entries(THEMES).map(([key,label])=>`<button data-act="theme" data-v="${key}" aria-pressed="${core.theme===key}"><span class="swatch" data-theme="${key}">${core.theme===key?icon('check'):''}</span>${label}</button>`).join('');
   $('#fontOptions').innerHTML=Object.entries(FONTS).map(([key,label])=>`<button data-act="font" data-v="${key}" aria-pressed="${core.font===key}">${label}</button>`).join('');
-  const t=td(),m0=t.slice(0,8)+'01',D=day(t);let wm=0,rec=0,ms=[];
+  const t=td(),m0=t.slice(0,8)+'01',D=days[t]||emptyDay(t);let wm=0,rec=0,ms=[];
   for(let i=44;i>=0;i--){const d=addDays(t,-i),X=days[d];
     if(d>=m0&&X)wm+=(X.wins||[]).length;
     if(i<30&&hasRec(X)){rec++;(X.moods||[]).forEach(m=>ms.push(m.m))}}
@@ -1978,7 +2025,7 @@ function audioRequest(method,value){
   return audioDB.then(db=>new Promise((resolve,reject)=>{
     const tx=db.transaction('clips',method==='getAll'?'readonly':'readwrite');
     const store=tx.objectStore('clips');
-    const req=method==='getAll'?store.getAll():method==='delete'?store.delete(value):store.put(value);
+    const req=method==='getAll'?store.getAll():method==='clear'?store.clear():method==='delete'?store.delete(value):store.put(value);
     tx.oncomplete=()=>resolve(req.result);
     tx.onabort=()=>reject(tx.error);
     tx.onerror=()=>reject(tx.error);
@@ -2126,7 +2173,7 @@ Object.assign(A,{
     }
   }
 });
-$('#voiceDialog').addEventListener('close',()=>{
+function discardVoice(){
   voiceCycle++;
   if(recognitionField===$('#voiceText'))stopRecognition();
   if(recording&&recording.state!=='inactive'){
@@ -2134,13 +2181,19 @@ $('#voiceDialog').addEventListener('close',()=>{
     if(recording.state!=='inactive')recording.stop();
   }
   recording=null;pendingAudio=null;
-});
+}
+$('#voiceDialog').addEventListener('close',discardVoice);
 onSub('#voiceForm',async()=>{
   const text=$('#voiceText').value.trim(), blob=pendingAudio, id=nid(), t=Date.now(), cycle=voiceCycle;
   if(voiceBusy||recording||recognition||(!text&&!blob))return;
   voiceBusy=true;updateVoiceButtons();
   try{
-    if(blob)await audioRequest('put',{id,t,data:await audioData(blob)});
+    if(blob){
+      const generation=resetGeneration, data=await audioData(blob);
+      if(generation!==resetGeneration)return;
+      await audioRequest('put',{id,t,data});
+      if(generation!==resetGeneration)return;
+    }
     core.inbox.unshift({id,text,t,source:'voice',...(blob?{audioId:id}:{})});
     saveCore();render();
     if(cycle===voiceCycle)$('#voiceDialog').close();
@@ -2148,6 +2201,56 @@ onSub('#voiceForm',async()=>{
   }catch(e){if(cycle===voiceCycle)$('#audioStatus').textContent='녹음을 저장하지 못했어요. 잠시 뒤 다시 시도할 수 있어요.'}
   finally{if(cycle===voiceCycle){voiceBusy=false;updateVoiceButtons()}}
 });
+
+const resetDialog=$('#resetDialog'), resetInput=$('#resetConfirmInput');
+resetInput.addEventListener('input',()=>$('#resetErase').disabled=resetInput.value.trim()!=='초기화');
+resetDialog.addEventListener('cancel',e=>{if(resetDialog.inert)e.preventDefault()});
+async function resetAll(){
+  if(!resetDialog.open||resetDialog.inert||$('#resetFinal').hidden||resetInput.value.trim()!=='초기화')return;
+  const clean=emptyCore();
+  try{
+    // Replace the whole value atomically so a failed write preserves the previous records.
+    localOnly ||= mode==='db';
+    writeLocal(clean,{});
+    localStorage.removeItem('selfapp-record-mode');
+  }catch(e){$('#resetError').hidden=false;return}
+  resetDialog.inert=true;
+  resetGeneration++;
+  mode='local';note('이 기기에만 저장 중');
+  clearTimeout(nT);clearTimeout(dumpAnimation);
+  for(const timer of Object.values(tmr))clearTimeout(timer);
+  for(const map of [tmr,dirty,busy])for(const key of Object.keys(map))delete map[key];
+  stopT();resetUnblock();discardVoice();stopRecognition();voiceBusy=false;
+  core=clean;days={};snapshots.clear();snapshot('core');
+  offerTutorial=welcome=showEmptyDays=false;
+  open.clear();selectedRecords.clear();levelNotice=pendingImport=cur=stampId=null;
+  curTime=15;skip=cheerIndex=0;sessionId=deadlineId='';toolMode='unblock';
+  sh={k:'task',mins:5,en:'sit',m:0,e:null,wt:null,pid:''};
+  for(const form of document.forms)form.reset();
+  for(const panel of document.querySelectorAll('details[open]'))panel.open=false;
+  $('#groupBy').selectedIndex=$('#archiveView').selectedIndex=0;
+  $('#nameIn').value='';$('#dumpText').value='';
+  for(const audio of $('#audioList').querySelectorAll('audio'))audio.pause();
+  $('#audioList').replaceChildren();
+  $('#dumpList').replaceChildren();$('#dumpRelease').hidden=true;$('#dumpRelease').textContent='';
+  $('#importStatus').hidden=true;$('#sampleBox').hidden=true;
+  let audioCleared=false;
+  try{
+    await audioRequest('clear');
+    audioCleared=true;
+  }catch(e){
+    note('음성 녹음을 지우지 못했어요. 브라우저 저장 공간을 확인해 주세요.');
+  }finally{
+    try{(await audioDB)?.close()}catch(e){}
+    audioDB=null;
+  }
+  resetInput.value='';$('#resetErase').disabled=true;
+  resetDialog.inert=false;resetDialog.close();
+  A.meTab($('#meTab-growth'),'growth');
+  A.tab(null,'today');
+  $('.tab[data-v="today"]').focus();
+  toast(audioCleared?'처음부터 다시 시작해요. 오늘 하나만 해도 충분해요.':'글 기록은 지웠지만 음성 녹음은 지우지 못했어요.',3500);
+}
 
 /* 백업: 항목별 편집 시각과 삭제를 기록해 오래된 사본이 편집을 되돌리지 않도록 함 */
 const snapshots=new Map();
@@ -2342,7 +2445,8 @@ $('#importFile').addEventListener('change',async e=>{
   const file=e.target.files[0];e.target.value='';
   if(!file)return;
   try{
-    const data=JSON.parse(await file.text());
+    const generation=resetGeneration, data=JSON.parse(await file.text());
+    if(generation!==resetGeneration)return;
     if(!validBackup(data))throw new Error('invalid backup');
     pendingImport=data;$('#importStatus').hidden=true;$('#importDialog').showModal();
   }catch(error){importStatus('이 파일을 읽을 수 없어요. 나의 하루 관리에서 내보낸 JSON 파일인지 확인해 주세요.')}
@@ -2350,6 +2454,16 @@ $('#importFile').addEventListener('change',async e=>{
 $('#importDialog').addEventListener('close',()=>pendingImport=null);
 $('#shareBackup').hidden=!(navigator.share&&navigator.canShare?.({files:[new File(['{}'],'backup.json',{type:'application/json'})]}));
 Object.assign(A,{
+  openReset:()=>{
+    $('#resetBackup').hidden=false;$('#resetFinal').hidden=true;
+    $('#resetConfirmInput').value='';$('#resetErase').disabled=true;
+    $('#resetError').hidden=true;$('#resetDialog').showModal();
+  },
+  resetNext:()=>{
+    $('#resetBackup').hidden=true;$('#resetFinal').hidden=false;
+    $('#resetConfirmInput').focus();
+  },
+  resetAll,
   exportBackup:()=>{
     const url=URL.createObjectURL(backupBlob()), a=document.createElement('a');
     a.href=url;a.download=fileName();document.body.append(a);a.click();a.remove();

@@ -1,4 +1,4 @@
-const CACHE = 'selfapp-v3-11';
+const CACHE = 'selfapp-v3-12';
 const MOOD_ICONS = ['energetic', 'calm', 'spacey', 'drained', 'overwhelmed']
   .map(name => './assets/icons/mood-' + name + '.png');
 const RPG_PATH = new URL('./assets/rpg/', self.registration.scope).href;
@@ -53,6 +53,7 @@ self.addEventListener('fetch', event => {
     })));
     return;
   }
+  if (new URL(request.url).origin !== self.location.origin) return;
   const navigation = request.mode === 'navigate' && request.url.startsWith(self.registration.scope);
   if (navigation || request.url === INDEX) {
     event.respondWith((async () => {

@@ -97,11 +97,15 @@ main{padding:14px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(saf
 .sm{font-size:13px;color:var(--mut)}
 .inl{display:flex;gap:8px}
 .inl input{flex:1}
-input[type=text],input[type=date],select,textarea{min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:16px;width:100%}
+input[type=text],input[type=password],input[type=date],select,textarea{min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:16px;width:100%}
 textarea{min-height:110px;resize:vertical}
 .btn{min-height:46px;border-radius:12px;border:0;padding:0 16px;background:var(--accent);color:white;font-weight:700;white-space:nowrap}
 .ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
 .btn.danger{color:light-dark(#9d4040,#f5aaa7);border:1px solid currentColor;background:transparent}
+#syncBox code{font: bold clamp(17px,5vw,22px) monospace;white-space:nowrap;user-select:all;color:var(--accent-ink)}
+#syncBox .v2-actions{align-items:center}
+#syncAlert{color:var(--warn)}
+#resetDialog #cloudChoice{grid-template-columns:auto 1fr;align-items:start;gap:8px}
 #resetDialog .v2-actions{display:grid;grid-template-columns:1fr 1fr}
 #resetDialog .btn{padding-inline:6px;white-space:normal}
 #resetDialog h2{font-size:28px;word-break:keep-all}
@@ -361,10 +365,45 @@ details[open]>.add-summary{margin-bottom:12px}
       <h3 id="helpTitle">도움말</h3>
       <div class="v2-actions"><button type="button" class="btn ghost" data-act="openTutorial" aria-haspopup="dialog">사용법 튜토리얼 다시 보기</button></div>
     </section>
+    <section class="card v2" id="syncBox" aria-labelledby="syncTitle">
+      <h3 id="syncTitle">기기 간 동기화</h3>
+      <div class="v2" id="syncSetup">
+        <p>휴대폰·PC·아이패드에서 같은 기록을 이어 쓸 수 있어요. 기록은 이 기기에서 암호로 잠근 뒤 보내서, 서버도 내용을 볼 수 없어요.</p>
+        <div class="v2-actions">
+          <button class="btn" id="syncStart" disabled>새로 시작</button>
+          <button class="btn ghost" id="syncJoin" disabled>다른 기기와 연결</button>
+        </div>
+        <form class="v2" id="syncForm" hidden>
+          <div class="v2-actions" id="syncGenerated">
+            <code id="newCode"></code><button type="button" class="btn ghost" data-copy-code>코드 복사</button>
+          </div>
+          <label id="syncCodeLabel">동기화 코드
+            <input id="syncCode" type="text" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX" spellcheck="false">
+          </label>
+          <label>암호<input id="syncPass" type="password" autocomplete="new-password"></label>
+          <label id="syncConfirmLabel">암호 확인<input id="syncConfirm" type="password" autocomplete="new-password"></label>
+          <p class="v2-item sm">암호는 어디에도 저장되지 않아서, 잊어버리면 누구도 되찾아 드릴 수 없어요. 코드와 암호를 안전한 곳에 적어 두세요.</p>
+          <button class="btn" id="syncSubmit">동기화 시작</button>
+        </form>
+      </div>
+      <div class="v2" id="syncConnected" hidden>
+        <div class="v2-actions"><span>연결된 코드: <code id="connectedCode"></code></span>
+          <button class="btn ghost" data-copy-code>코드 복사</button>
+        </div>
+        <p id="syncStatus" role="status" aria-live="polite"></p>
+        <div class="v2-actions">
+          <button class="btn" id="syncNow">지금 동기화</button>
+          <button class="btn ghost" id="syncDisconnect">연결 해제</button>
+        </div>
+      </div>
+      <p id="syncAlert" role="alert" hidden></p>
+      <p class="sm" id="syncMemory" hidden>이 브라우저는 연결 정보를 저장할 수 없어서 앱을 다시 열면 암호를 다시 입력해야 해요.</p>
+      <p class="sm">음성 녹음 파일은 동기화되지 않아요. 글로 남긴 기록은 함께 옮겨져요.</p>
+    </section>
     <section class="card v2" id="backupBox">
       <h3>백업 · 복원</h3>
       <p>아이폰에서는 Safari로 HTTPS 주소를 열고 공유 → 홈 화면에 추가를 눌러요.</p>
-      <p>자동 동기화는 아직 없어요. 아이폰과 PC 사이에 옮기려면 파일로 내보내고 가져와야 해요.</p>
+      <p>다른 기기와 자동으로 이어 쓰려면 위의 기기 간 동기화를 이용해요. 파일로 옮기는 것도 언제든 가능해요.</p>
       <p class="sm" id="storeInfo"></p>
       <p class="sm">음성 녹음 파일은 이 기기에만 남고 백업에 포함되지 않아요. 글로 남긴 기록은 포함돼요.</p>
       <div class="v2-actions">
@@ -378,7 +417,7 @@ details[open]>.add-summary{margin-bottom:12px}
     </section>
     <section class="card v2" aria-labelledby="resetTitle">
       <h3 id="resetTitle">처음부터 다시 시작</h3>
-      <p>기록·할 일·습관·XP·레벨을 모두 지우고 처음 상태로 돌아가요. 이 기기에만 적용돼요.</p>
+      <p>기록·할 일·습관·XP·레벨을 모두 지우고 처음 상태로 돌아가요. 동기화 중이면 이 기기의 연결도 끊어져요.</p>
       <div class="v2-actions">
         <button class="btn danger" id="resetOpen" data-act="openReset" aria-haspopup="dialog">처음부터 다시 시작</button>
       </div>
@@ -587,6 +626,7 @@ details[open]>.add-summary{margin-bottom:12px}
   </div>
   <div class="v2" id="resetFinal" hidden>
     <p>음성 녹음을 포함한 모든 기록이 지워져요. 이 작업은 되돌릴 수 없어요.</p>
+    <label id="cloudChoice" hidden><input type="checkbox" id="resetCloud">클라우드에 있는 동기화 사본도 지우기 (다른 기기의 기록은 그대로예요)</label>
     <label for="resetConfirmInput">확인을 위해 초기화 라고 입력해 주세요</label>
     <input type="text" id="resetConfirmInput" autocomplete="off">
     <p id="resetError" role="alert" hidden>저장 공간에 접근할 수 없어요. 브라우저 설정을 확인해 주세요.</p>
@@ -823,6 +863,7 @@ details.rpg[open]>summary{margin-bottom:10px}
   </div>
 </dialog>
 <script>
+const SYNC_API='https://naye-haru-sync.tonghyeop-ai.workers.dev';
 const expNeeded = L=>Math.round((40*Math.sqrt(L)*(L>=90?1.5:1))/10)*10;
 const LEVEL_XP = [0,0];
 for(let L=1;L<100;L++)LEVEL_XP.push(LEVEL_XP[L]+expNeeded(L));
@@ -1046,7 +1087,7 @@ const dirty={},busy={},tmr={};
 function writeLocal(core,days){
   localStorage.setItem('selfapp-v1',JSON.stringify({core,days,localOnly:localOnly||undefined}));
 }
-function persist(key){if(mode==='init')return;trackChanges(key);dirty[key]=1;clearTimeout(tmr[key]);if(mode==='local')flush(key);else tmr[key]=setTimeout(()=>flush(key),600)}
+function persist(key){if(mode==='init')return;trackChanges(key);scheduleSync();dirty[key]=1;clearTimeout(tmr[key]);if(mode==='local')flush(key);else tmr[key]=setTimeout(()=>flush(key),600)}
 const saveCore=()=>persist('core'),saveDay=(d=td())=>persist('day-'+d);
 async function flush(key){
   if(busy[key]||!dirty[key])return;dirty[key]=0;busy[key]=1;
@@ -1056,7 +1097,7 @@ async function flush(key){
     if(mode==='db'){const body=key==='core'?core:days[key.slice(4)];await col.doc(key).set(clone(body))}
     else writeLocal(core,days);
     if(generation!==resetGeneration)return;
-    note(mode==='db'?'저장됨 · 나만 볼 수 있어요':'이 기기에만 저장 중');
+    note(mode==='db'?'저장됨 · 나만 볼 수 있어요':syncState?'동기화 연결됨':'이 기기에만 저장 중');
   }catch(e){
     if(generation!==resetGeneration)return;
     retry=true;
@@ -1122,6 +1163,7 @@ function ready(repairSettings=false,showTutorial=false){
   }
   if(last!==t||repairSettings)saveCore();
   render();
+  restoreSync();
   if(showTutorial)openTutorial($('#tutorialBtn'));
 }
 
@@ -1279,7 +1321,7 @@ function renderMe(S){
   $('#badges').innerHTML=S.achievements.map(([n,d,v,tg,c])=>`<div class="bd" ${v>=tg?'':'data-lock'}>${MEDAL(c)}<b>${n}</b><span>${v>=tg?d:`${d} · ${Math.min(v,tg)}/${tg}`}</span></div>`).join('');
   $('#figs').innerHTML=[[wm+'개','이번 달 해낸 일'],[rec+'일','최근 30일 기록한 날'],[avg,'최근 30일 평균 기분 (5점)'],[S.back+'번','쉬었다가 다시 시작']].map(([b,s])=>`<div class="fg"><b>${b}</b><span>${s}</span></div>`).join('');
   $('#hbars').innerHTML=core.habits.map(h=>{const n=cnt30(h.id);return `<div class="bar"><span>${esc(h.name)}</span><div><i style="width:${n/30*100}%"></i></div><em>${n}일</em></div>`}).join('');
-  const ni=$('#nameIn');if(document.activeElement!==ni)ni.value=core.name||'';
+  const ni=$('#nameIn');if(!nT&&document.activeElement!==ni)ni.value=core.name||'';
   $('#storeInfo').textContent=mode==='db'?'현재 연결된 저장 공간에 글 기록을 저장해요.':'지금은 이 브라우저에 글 기록을 저장해요.';
 }
 function renderHeader(S){
@@ -1567,7 +1609,7 @@ onSub('#fTask',()=>{const v=$('#tTitle').value.trim();if(!v){$('#tTitle').focus(
 onSub('#fWin',()=>{const v=$('#wText').value.trim();if(!v){$('#wText').focus();return}addWin({text:v,type:sh.wt});saveDay();closeSheet();render();cheer()});
 onSub('#fMood',()=>{if(!sh.m){toast('기분을 하나 골라줘');return}day(td()).moods.push({id:nid(),t:Date.now(),m:sh.m,e:sh.e,note:$('#mNote').value.trim()});saveDay();closeSheet();render();toast('기록했어요')});
 onSub('#fMemo',()=>{const v=$('#memoText').value.trim();if(!v)return;core.inbox.unshift({id:nid(),text:v,t:Date.now()});saveCore();closeSheet();render();toast('생각 보관함에 담았어요')});
-let nT;$('#nameIn').addEventListener('input',e=>{clearTimeout(nT);nT=setTimeout(()=>{core.name=e.target.value.trim().slice(0,20);saveCore();render()},700)});
+let nT;$('#nameIn').addEventListener('input',e=>{clearTimeout(nT);nT=setTimeout(()=>{nT=null;core.name=e.target.value.trim().slice(0,20);saveCore();render()},700)});
 let dayNow=td();setInterval(()=>{if(td()!==dayNow){dayNow=td();skip=0;render()}},60000);
 
 /* 열정 실험 */
@@ -2215,9 +2257,10 @@ async function resetAll(){
     localStorage.removeItem('selfapp-record-mode');
   }catch(e){$('#resetError').hidden=false;return}
   resetDialog.inert=true;
+  const disconnected=disconnectSync($('#resetCloud').checked);
   resetGeneration++;
   mode='local';note('이 기기에만 저장 중');
-  clearTimeout(nT);clearTimeout(dumpAnimation);
+  clearTimeout(nT);nT=null;clearTimeout(dumpAnimation);
   for(const timer of Object.values(tmr))clearTimeout(timer);
   for(const map of [tmr,dirty,busy])for(const key of Object.keys(map))delete map[key];
   stopT();resetUnblock();discardVoice();stopRecognition();voiceBusy=false;
@@ -2244,12 +2287,13 @@ async function resetAll(){
     try{(await audioDB)?.close()}catch(e){}
     audioDB=null;
   }
+  const cloudFailed=await disconnected;
   resetInput.value='';$('#resetErase').disabled=true;
   resetDialog.inert=false;resetDialog.close();
   A.meTab($('#meTab-growth'),'growth');
   A.tab(null,'today');
   $('.tab[data-v="today"]').focus();
-  toast(audioCleared?'처음부터 다시 시작해요. 오늘 하나만 해도 충분해요.':'글 기록은 지웠지만 음성 녹음은 지우지 못했어요.',3500);
+  toast((audioCleared?'처음부터 다시 시작해요. 오늘 하나만 해도 충분해요.':'글 기록은 지웠지만 음성 녹음은 지우지 못했어요.')+(cloudFailed?' 클라우드 사본은 지우지 못했어요.':''),3500);
 }
 
 /* 백업: 항목별 편집 시각과 삭제를 기록해 오래된 사본이 편집을 되돌리지 않도록 함 */
@@ -2279,7 +2323,7 @@ function trackChanges(key){
   }
   if(isCore){
     if(doc.name!==old.name)doc.nameUpdatedAt=Math.max(now,(old.nameUpdatedAt||0)+1);
-    if(doc.sample!==old.sample)doc.sampleUpdatedAt=Math.max(now,(old.sampleUpdatedAt||0)+1);
+    stampSample(doc,old,now);
     if(doc.theme!==old.theme)doc.themeUpdatedAt=Math.max(now,(old.themeUpdatedAt||0)+1);
     if(doc.font!==old.font)doc.fontUpdatedAt=Math.max(now,(old.fontUpdatedAt||0)+1);
   }else{
@@ -2411,32 +2455,400 @@ function importStatus(message){
   $('#importStatus').hidden=false;
   $('#importStatus').textContent=message;
 }
-function applyBackup(replace){
-  if(!pendingImport)return;
-  const data=pendingImport, imported=norm(data.core), previous=days;
-  if(replace){
-    core=imported;
-    days=Object.fromEntries(Object.entries(data.days).map(([date,d])=>[date,{...d,date}]));
-  }else{
-    const current=core, merged=mergeDoc(current,imported,CORE_LISTS);
-    for(const field of ['name','sample','theme','font']){
-      const stamp=field+'UpdatedAt';
-      const source=(imported[stamp]||0)>(current[stamp]||0)?imported:current;
-      if(source[field]!==undefined)merged[field]=source[field];
-      merged[stamp]=source[stamp]||0;
+/* 기기 간 동기화 */
+const SYNC_ALPHABET='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const syncEncoder=new TextEncoder();
+const hexBytes=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+const displayCode=code=>code.match(/.{4}/g).join('-');
+const syncOffline='오프라인이에요. 연결되면 자동으로 이어서 맞출게요.';
+const syncInvalid='동기화 기록을 읽을 수 없어요. 백업 파일을 확인해 주세요.';
+const syncLarge='기록이 너무 커서 동기화하지 못했어요. 백업 파일 내보내기를 이용해 주세요.';
+class SyncError extends Error {}
+function generateCode(){
+  const limit=256-256%SYNC_ALPHABET.length;
+  let code='';
+  while(code.length<12){
+    for(const byte of crypto.getRandomValues(new Uint8Array(16))){
+      if(byte<limit)code+=SYNC_ALPHABET[byte%SYNC_ALPHABET.length];
+      if(code.length===12)break;
     }
-    merged.rpg=mergeRpg(current.rpg,imported.rpg);
-    merged.lastVisit=[current.lastVisit,imported.lastVisit].filter(Boolean).sort().at(-1)||null;
-    merged.inbox.sort((a,b)=>b.t-a.t);
-    core=merged;
-    days=Object.fromEntries(Array.from(new Set([...Object.keys(previous),...Object.keys(data.days)]),
-      date=>[date,mergeDay(previous[date],data.days[date],date)]));
   }
+  return displayCode(code);
+}
+async function syncBits(password,salt,length){
+  const bytes=syncEncoder.encode(password);
+  try{
+    const material=await crypto.subtle.importKey('raw',bytes,'PBKDF2',false,['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({
+      name:'PBKDF2',hash:'SHA-256',iterations:310000,salt:syncEncoder.encode(salt)
+    },material,length));
+  }finally{bytes.fill(0)}
+}
+async function deriveSync(code,pass){
+  const [id,bits]=await Promise.all([
+    syncBits(code,'naye-haru-sync/id/v1',256),
+    syncBits(code+'\n'+pass,'naye-haru-sync/key/v1/'+code,512)
+  ]);
+  const prefix=syncEncoder.encode('naye-haru-sync/token/v1'),input=new Uint8Array(prefix.length+32);
+  try{
+    input.set(prefix);input.set(bits.subarray(32),prefix.length);
+    const token=hexBytes(await crypto.subtle.digest('SHA-256',input));
+    const key=await crypto.subtle.importKey('raw',bits.subarray(0,32),'AES-GCM',false,['encrypt','decrypt']);
+    return {code:displayCode(code),id:hexBytes(id),token,key,version:0,lastSyncAt:0,lastHash:''};
+  }finally{bits.fill(0);input.fill(0)}
+}
+function stampSample(doc,old,now){
+  if(doc.sample!==old.sample)doc.sampleUpdatedAt=Math.max(now,(old.sampleUpdatedAt||0)+1);
+}
+function removeExamples(doc){
+  for(const field of ['projects','tasks'])doc[field]=doc[field].filter(x=>x.sample!==true);
+}
+function syncDoc(next){
+  const doc=clone({...backupData(),...next});
+  removeExamples(doc.core);
+  return doc;
+}
+async function contentHash(doc){
+  // Devices retain their own list order. Compare keyed records independently of that order.
+  const data=clone({core:doc.core,days:doc.days});
+  const byId=(a,b)=>entryKey(a)<entryKey(b)?-1:entryKey(a)>entryKey(b)?1:0;
+  for(const k of CORE_LISTS)data.core[k]?.sort(byId);
+  data.core.rpg?.rewards?.sort(byId);
+  for(const d of Object.values(data.days))for(const k of DAY_LISTS)d[k]?.sort(byId);
+  const bytes=syncEncoder.encode(JSON.stringify(data,(_,v)=>object(v)?
+    Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v));
+  try{return hexBytes(await crypto.subtle.digest('SHA-256',bytes))}
+  finally{bytes.fill(0)}
+}
+function syncBase64(bytes){
+  let text='';
+  for(let i=0;i<bytes.length;i+=32768)text+=String.fromCharCode(...bytes.subarray(i,i+32768));
+  return btoa(text);
+}
+const fromBase64=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0));
+const syncCipher=(state,iv)=>({name:'AES-GCM',iv,additionalData:syncEncoder.encode(state.id)});
+async function transformSync(bytes,stream){
+  const result=new Response(new Blob([bytes]).stream().pipeThrough(stream));
+  return new Uint8Array(await result.arrayBuffer());
+}
+async function encryptSync(state,doc){
+  const plain=syncEncoder.encode(JSON.stringify(doc));
+  const gzip=!!(globalThis.CompressionStream&&globalThis.DecompressionStream);
+  let bytes=plain;
+  try{
+    if(gzip)bytes=await transformSync(plain,new CompressionStream('gzip'));
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const envelope={f:'naye-haru-e2e',v:1,z:gzip?'gzip':'none',iv:syncBase64(iv),ct:''};
+    if(JSON.stringify(envelope).length+4*Math.ceil((bytes.length+16)/3)>1900000)throw new SyncError(syncLarge);
+    const encrypted=await crypto.subtle.encrypt(syncCipher(state,iv),state.key,bytes);
+    envelope.ct=syncBase64(new Uint8Array(encrypted));
+    return JSON.stringify(envelope);
+  }finally{plain.fill(0);bytes.fill(0)}
+}
+async function decryptSync(state,data){
+  let bytes;
+  try{
+    const box=JSON.parse(data);
+    if(box.f!=='naye-haru-e2e'||box.v!==1||!['gzip','none'].includes(box.z))throw new SyncError(syncInvalid);
+    const iv=fromBase64(box.iv);
+    if(iv.length!==12)throw new SyncError(syncInvalid);
+    bytes=new Uint8Array(await crypto.subtle.decrypt(syncCipher(state,iv),state.key,fromBase64(box.ct)));
+    if(box.z==='gzip'){
+      if(!globalThis.DecompressionStream)throw new SyncError('이 브라우저에서는 동기화 데이터를 열 수 없어요');
+      const compressed=bytes;
+      try{bytes=await transformSync(compressed,new DecompressionStream('gzip'))}
+      finally{compressed.fill(0)}
+    }
+    const doc=JSON.parse(new TextDecoder().decode(bytes));
+    if(!validBackup(doc))throw new SyncError(syncInvalid);
+    return doc;
+  }catch(e){
+    if(e instanceof SyncError)throw e;
+    throw new SyncError(e.name==='OperationError'?'암호가 맞지 않아요. 다시 입력해 주세요.':syncInvalid);
+  }finally{bytes?.fill(0)}
+}
+
+function mergeIncoming(data){
+  const imported=norm(clone(data.core)),previous=days;
+  const current=core, merged=mergeDoc(current,imported,CORE_LISTS);
+  for(const field of ['name','sample','theme','font']){
+    const stamp=field+'UpdatedAt';
+    const source=(imported[stamp]||0)>(current[stamp]||0)?imported:current;
+    if(source[field]!==undefined)merged[field]=source[field];
+    merged[stamp]=source[stamp]||0;
+  }
+  merged.rpg=mergeRpg(current.rpg,imported.rpg);
+  merged.lastVisit=[current.lastVisit,imported.lastVisit].filter(Boolean).sort().at(-1)||null;
+  merged.inbox.sort((a,b)=>b.t-a.t);
+  if(merged.sample===false)removeExamples(merged);
+  const mergedDays=Object.fromEntries(Array.from(new Set([...Object.keys(previous),...Object.keys(data.days)]),
+    date=>[date,mergeDay(previous[date],data.days[date],date)]));
+  return {core:merged,days:mergedDays};
+}
+function saveIncoming(next){
+  const previous=days;
+  core=next.core;days=next.days;
   snapshot('core');saveCore();
   for(const d of new Set([...Object.keys(previous),...Object.keys(days)])){
     if(!days[d]&&mode==='db')day(d);
     if(days[d]){snapshot('day-'+d);saveDay(d)}
   }
+}
+let syncState=null,syncGeneration=0,syncFlight=null,syncDB=null,syncTimer,retryTimer;
+let retryIndex=0,syncStopped=false,applyingSync=false,syncPending=false,renderPending=false;
+let joining=false,lastVisibleSync=-Infinity,localRevision=0;
+const syncForm=$('#syncForm');
+const syncTime=new Intl.DateTimeFormat('ko-KR',{
+  timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'
+});
+function syncStatus(text){
+  $('#syncStatus').textContent=text;
+}
+function syncAlert(text=''){
+  $('#syncAlert').textContent=text;$('#syncAlert').hidden=!text;
+}
+function syncBusy(busy){
+  $('#syncStart').disabled=$('#syncJoin').disabled=$('#syncNow').disabled=busy;
+  for(const field of syncForm.elements)field.disabled=busy;
+  $('#syncSubmit').textContent=busy?'암호를 확인하는 중…':joining?'연결하기':'동기화 시작';
+}
+function showConnection(){
+  syncForm.reset();syncForm.hidden=true;syncAlert();
+  if(mode==='local'&&['이 기기에만 저장 중','동기화 연결됨'].includes($('#note').textContent)){
+    note(syncState?'동기화 연결됨':'이 기기에만 저장 중');
+  }
+  $('#newCode').textContent='';
+  $('#syncSetup').hidden=!!syncState;$('#syncConnected').hidden=!syncState;
+  $('#connectedCode').textContent=syncState?.code||'';
+  if(syncState)syncStatus('마지막 동기화: '+syncTime.format(syncState.lastSyncAt)+' (한국 시간)');
+  else syncStatus('');
+}
+function syncStorage(action,state){
+  return new Promise((resolve,reject)=>{
+    const tx=syncDB.transaction('state',action==='get'?'readonly':'readwrite');
+    const store=tx.objectStore('state');
+    const request=action==='put'?store.put(state,'current'):store[action]('current');
+    tx.oncomplete=()=>resolve(request.result);
+    tx.onabort=()=>reject(tx.error);
+  });
+}
+async function restoreSync(){
+  const generation=syncGeneration;
+  try{
+    syncDB=await new Promise((resolve,reject)=>{
+      const request=indexedDB.open('selfapp-sync',1);
+      request.onupgradeneeded=()=>request.result.createObjectStore('state');
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=request.onblocked=()=>reject();
+    });
+    if(generation!==syncGeneration){await syncStorage('delete');return}
+    const saved=await syncStorage('get');
+    if(generation!==syncGeneration)return;
+    if(saved?.key&&/^[a-f0-9]{64}$/.test(saved.id)&&/^[a-f0-9]{64}$/.test(saved.token))syncState=saved;
+  }catch(e){$('#syncMemory').hidden=false}
+  if(generation!==syncGeneration)return;
+  showConnection();syncBusy(false);
+  if(syncState)syncNow({reason:'startup'});
+}
+const blobUrl=state=>SYNC_API+'/v1/blob/'+state.id;
+async function disconnectSync(erase=false){
+  const old=syncState;
+  syncGeneration++;syncFlight?.abort();syncFlight=syncState=null;
+  clearTimeout(syncTimer);clearTimeout(retryTimer);
+  retryIndex=0;syncPending=syncStopped=renderPending=false;
+  showConnection();syncBusy(true);
+  try{if(syncDB)await syncStorage('delete')}
+  catch(e){syncAlert('연결 정보를 지우지 못했어요. 브라우저 저장 공간을 확인해 주세요.')}
+  syncBusy(false);
+  if(!erase||!old)return false;
+  try{
+    const response=await fetch(blobUrl(old),{method:'DELETE',headers:{Authorization:'Bearer '+old.token},
+      signal:AbortSignal.timeout(15000)});
+    return !response.ok&&response.status!==404;
+  }catch(e){return true}
+}
+function scheduleSync(){
+  if(applyingSync)return;
+  localRevision++;
+  if(!syncState||syncStopped)return;
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(()=>syncNow({reason:'change'}),4000);
+}
+function renderSynced(){
+  if(!renderPending||$('dialog[open],.sheet:not([hidden])')||document.activeElement?.matches('input,textarea,select'))return;
+  renderPending=false;render();
+}
+document.addEventListener('focusout',()=>{if(renderPending)setTimeout(renderSynced,0)});
+document.addEventListener('close',renderSynced,true);
+const sheetObserver=new MutationObserver(renderSynced);
+for(const sheet of document.querySelectorAll('.sheet'))sheetObserver.observe(sheet,{attributes:true,attributeFilter:['hidden']});
+function commitSync(next){
+  if(same(core,next.core)&&same(days,next.days))return;
+  applyingSync=true;
+  try{saveIncoming(next)}finally{applyingSync=false}
+  renderPending=true;renderSynced();
+}
+function joinRecords(remote,now){
+  const next=mergeIncoming(remote);
+  const previous=next.core;
+  next.core={...previous,sample:false};
+  removeExamples(next.core);
+  stampSample(next.core,previous,now);
+  return next;
+}
+function setupKeys(){
+  const raw=joining?$('#syncCode').value:$('#newCode').textContent;
+  const code=raw.replace(/[\s-]/g,'').toUpperCase();
+  if(code.length!==12||!/^[a-zA-Z0-9\s-]+$/.test(raw)||![...code].every(c=>SYNC_ALPHABET.includes(c)))
+    throw new SyncError('코드는 영문과 숫자 12자리예요. 0, 1, I, L, O는 쓰지 않아요. 코드를 확인해 주세요.');
+  const pass=$('#syncPass').value.normalize('NFC');
+  if(!pass)throw new SyncError('암호를 입력해 주세요.');
+  if(!joining){
+    if([...pass].length<8)throw new SyncError('암호는 8자 이상으로 정해 주세요.');
+    if(pass!==$('#syncConfirm').value.normalize('NFC'))throw new SyncError('두 암호가 달라요. 다시 확인해 주세요.');
+  }
+  if(!crypto.subtle)throw new SyncError('이 브라우저에서는 동기화 데이터를 열 수 없어요.');
+  return deriveSync(code,pass);
+}
+async function syncNow({reason}){
+  const setup=reason==='create'||reason==='join';
+  if(!setup&&!syncState){syncStatus(syncOffline);return}
+  if(!setup&&syncStopped)return;
+  if(syncFlight){if(reason==='change')syncPending=true;return}
+  const generation=syncGeneration,controller=new AbortController();
+  const active=()=>generation===syncGeneration;
+  syncFlight=controller;
+  clearTimeout(retryTimer);clearTimeout(syncTimer);
+  syncAlert();syncBusy(true);
+  if(!setup)syncStatus('기록을 맞추는 중…');
+  try{
+    if(navigator.onLine===false)throw new TypeError();
+    const state=setup?await setupKeys():{...syncState};
+    if(!active())return;
+    if(setup)$('#syncSubmit').textContent='기록을 맞추는 중…';
+    const request=async (options={})=>{
+      controller.signal.throwIfAborted();
+      const response=await fetch(blobUrl(state),{...options,cache:'no-store',signal:controller.signal});
+      if(response.status===403){
+        syncStopped=true;
+        throw new SyncError('다른 암호로 이미 저장된 코드예요. 연결을 다시 해 주세요.');
+      }
+      if(response.status===413)throw new SyncError(syncLarge);
+      if(!response.ok&&![404,409].includes(response.status))throw new TypeError();
+      return response;
+    };
+    for(let attempt=0;attempt<3;attempt++){
+      let remote=null,remoteHash=null;
+      if(reason!=='create'){
+        const response=await request();
+        if(!active())return;
+        if(response.status===404){
+          if(setup)throw new SyncError('이 코드로 저장된 기록을 찾지 못했어요. 코드를 다시 확인해 주세요.');
+          if(state.version>0)syncStatus('클라우드 사본이 지워졌어요. 다시 저장할게요.');
+        }else{
+          const blob=await response.json();
+          remote=await decryptSync(state,blob.data);
+          remoteHash=await contentHash(remote);
+          if(!active())return;
+          state.version=blob.version;
+          if(!setup){
+            // Identical records need no merge or new default clocks on the first refresh.
+            const local=syncDoc();
+            if(!same(local.core,remote.core)||!same(local.days,remote.days)||
+                (core.sample===false&&!same(local.core,core)))commitSync(mergeIncoming(remote));
+          }
+        }
+      }
+      // Stage a join until the conditional write succeeds. Re-merge if the user edits meanwhile.
+      const revision=localRevision,now=Date.now();
+      const staged=setup&&remote?joinRecords(remote,now):null;
+      const doc=syncDoc(staged);
+      const hash=await contentHash(doc);
+      if(!active())return;
+      if(hash!==remoteHash){
+        const data=await encryptSync(state,doc);
+        if(!active())return;
+        const headers={Authorization:'Bearer '+state.token,'Content-Type':'application/json',
+          ...(remote?{'If-Match':'"'+state.version+'"'}:{'If-None-Match':'*'})};
+        const response=await request({method:'PUT',headers,body:JSON.stringify({data})});
+        if(!active())return;
+        if(response.status===409){
+          if(reason==='create')throw new SyncError('이미 쓰고 있는 코드예요. 새로 시작을 다시 눌러 주세요.');
+          continue;
+        }
+        if(!response.ok)throw new TypeError();
+        state.version=(await response.json()).version;
+      }
+      if(!active())return;
+      if(staged)commitSync(revision===localRevision?staged:joinRecords(remote,now));
+      state.lastHash=hash;state.lastSyncAt=Date.now();
+      syncState=state;retryIndex=0;syncStopped=false;
+      if(setup&&revision!==localRevision)scheduleSync();
+      try{if(syncDB)await syncStorage('put',state)}
+      catch(e){$('#syncMemory').hidden=false}
+      if(!active())return;
+      showConnection();
+      if(setup)toast(reason==='create'?'동기화를 시작했어요':'다른 기기의 기록을 가져왔어요');
+      return;
+    }
+    throw new TypeError();
+  }catch(e){
+    if(!active())return;
+    const message=e instanceof SyncError?e.message:setup?'인터넷에 연결된 뒤 다시 시도해 주세요.':syncOffline;
+    if(setup)syncAlert(message);
+    else{
+      syncStatus(message);
+      if(!(e instanceof SyncError)){
+        const delay=[15000,60000,300000][Math.min(retryIndex++,2)];
+        retryTimer=setTimeout(()=>syncNow({reason:'retry'}),delay);
+      }
+    }
+  }finally{
+    if(active()){
+      syncFlight=null;syncBusy(false);
+      if(syncPending){syncPending=false;syncNow({reason:'change'})}
+    }
+  }
+}
+function openSyncForm(join){
+  joining=join;syncForm.reset();syncAlert();
+  $('#newCode').textContent=join?'':generateCode();
+  $('#syncGenerated').hidden=$('#syncConfirmLabel').hidden=join;
+  $('#syncCodeLabel').hidden=!join;
+  $('#syncPass').autocomplete=join?'current-password':'new-password';
+  $('#syncPass').placeholder=join?'':'8자 이상';
+  syncForm.hidden=false;syncBusy(false);
+}
+$('#syncStart').onclick=()=>openSyncForm(false);
+$('#syncJoin').onclick=()=>openSyncForm(true);
+onSub('#syncForm',()=>syncNow({reason:joining?'join':'create'}));
+$('#syncNow').onclick=()=>syncNow({reason:'manual'});
+$('#syncDisconnect').onclick=()=>{
+  if(confirm('이 기기의 동기화 연결을 끊을까요? 기록은 이 기기와 클라우드에 그대로 남아요.'))disconnectSync();
+};
+for(const button of document.querySelectorAll('[data-copy-code]'))button.onclick=async ()=>{
+  const code=syncState?$('#connectedCode'):$('#newCode');
+  try{await navigator.clipboard.writeText(code.textContent);toast('코드를 복사했어요')}
+  catch(e){
+    const range=document.createRange();range.selectNodeContents(code);
+    getSelection().removeAllRanges();getSelection().addRange(range);
+    toast('선택된 코드를 길게 눌러 복사해 주세요.');
+  }
+};
+window.addEventListener('online',()=>{if(syncState)syncNow({reason:'online'})});
+document.addEventListener('visibilitychange',()=>{
+  if(syncState&&document.visibilityState==='visible'&&performance.now()-lastVisibleSync>=10000){
+    lastVisibleSync=performance.now();syncNow({reason:'visible'});
+  }
+});
+
+function applyBackup(replace){
+  if(!pendingImport)return;
+  const data=pendingImport;
+  saveIncoming(replace?{
+    core:norm(data.core),
+    days:Object.fromEntries(Object.entries(data.days).map(([date,d])=>[date,{...d,date}]))
+  }:mergeIncoming(data));
   levelNotice=null;selectedRecords.clear();skip=0;welcome=0;stopT();resetUnblock();
   $('#importDialog').close();render();
   importStatus(replace?'백업 파일로 글 기록을 바꿨어요.':'백업과 이 기기의 글 기록을 합쳤어요.');
@@ -2460,6 +2872,7 @@ Object.assign(A,{
     $('#resetError').hidden=true;$('#resetDialog').showModal();
   },
   resetNext:()=>{
+    $('#cloudChoice').hidden=!syncState;$('#resetCloud').checked=false;
     $('#resetBackup').hidden=true;$('#resetFinal').hidden=false;
     $('#resetConfirmInput').focus();
   },

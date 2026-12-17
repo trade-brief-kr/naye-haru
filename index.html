@@ -245,15 +245,54 @@ textarea{min-height:110px;resize:vertical}
 <section class="view" id="v-hist" hidden>
   <div class="today-heading"><h2 style="font-size:32px">기록</h2></div>
   <style>
-  .heat{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
-  .hc{display:block;aspect-ratio:1;border-radius:4px;background:color-mix(in srgb,var(--ink) 7%,var(--bg))}
-  .hc.l1{background:color-mix(in srgb,var(--grow) 30%,var(--bg))}.hc.l2{background:color-mix(in srgb,var(--grow) 55%,var(--bg))}.hc.l3{background:color-mix(in srgb,var(--grow) 80%,var(--bg))}.hc.l4{background:var(--grow)}
-  .hc.fut{visibility:hidden}.hc.now{outline:2px solid var(--accent-ink);outline-offset:1px}
-  .leg{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:10px;font-size:13px;color:var(--mut)}
-  .leg .hc{width:14px}
-  .big{font-family:var(--hand);font-size:clamp(26px,7vw,32px);line-height:1.15;margin:0 0 12px}
+  #plantCalendar{text-align:center;padding:12px}
+  .pc-head{display:flex;align-items:center;justify-content:space-between}
+  #plantTitle,#plantDate{font:700 30px/1.15 var(--hand)}
+  .pc-head button{width:44px;height:44px;border:0;border-radius:50%;background:var(--accent-card);color:var(--accent-ink);font:26px/1 sans-serif}
+  #plantCalendar button:disabled{opacity:.34;cursor:default}
+  #plantSummary{margin:6px 0 14px;color:var(--accent-ink);font-weight:600}
+  .pc-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;margin-top:6px;color:var(--mut);font-size:13px;font-weight:500}
+  .pc-strip span{display:inline-flex;align-items:center;gap:3px}
+  .pc-icon{image-rendering:crisp-edges;image-rendering:pixelated}
+  .pc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:4px}
+  .pc-week{background:var(--soft);border-radius:10px;color:var(--mut);font-size:13px;padding:5px 0;margin-bottom:6px}
+  .pc-day{display:flex;flex-direction:column;align-items:center;min-height:58px;padding:2px 0;border:0;border-radius:12px;background:transparent;font-size:14px;font-weight:600}
+  .pc-day span{min-width:26px;line-height:22px;border-radius:12px}
+  .pc-day[aria-current] span{background:var(--accent);color:white}
+  .pc-day[aria-expanded=true]{outline:2px solid var(--accent-ink);background:var(--accent-card)}
+  .pc-day[data-stage=seed] img{opacity:.85}
+  #plantLegend{border-top:1px solid var(--line);padding-top:12px;gap:6px;font-size:12px}
+  #plantCalendar p{margin:8px 0 2px;word-break:keep-all}
+  #plantSheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,560px);max-width:100%;max-height:88dvh;padding:0;border:0;border-radius:22px 22px 0 0;background:var(--bg);color:var(--ink);overscroll-behavior:contain}
+  #plantSheet::backdrop{background:rgba(10,12,24,.45)}
+  #plantSheet article{padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));overflow-wrap:anywhere}
+  #plantSheet header{display:flex;align-items:center;gap:12px}
+  #plantSheet .x{margin-left:auto;align-self:flex-start;flex:none}
+  #plantBadge{display:inline-block;border-radius:16px;background:var(--accent-soft);color:var(--accent-ink);font-size:14px;font-weight:700;padding:3px 11px;margin-top:4px}
+  #plantDetails{background:var(--card);border-radius:16px;padding:0 16px;margin:16px 0}
+  #plantDetails section{padding:10px 0}
+  #plantDetails .pc-row{display:grid;grid-template-columns:64px 1fr;align-items:baseline;gap:6px}
+  #plantDetails .pc-row h3{margin:0}
+  #plantSheet article::before{content:"";display:block;width:36px;height:4px;background:var(--line);border-radius:4px;margin:-6px auto 10px}
+  #plantSheet .x{background:var(--soft);border-radius:50%}
+  #plantDetails section+section{border-top:1px solid var(--line)}
+  #plantDetails h3{font:700 14px/1.5 var(--sans);color:var(--accent-ink);margin-bottom:5px}
+  #plantDetails p{margin:0;word-break:keep-all}
+  #plantDetails img{vertical-align:middle;margin-right:6px}
+  #plantXP{text-align:center;font-weight:700;color:var(--accent-ink)}
   </style>
-  <div class="card"><p class="big" id="heatTitle"></p><div class="heat" id="heat"></div><div class="leg">적게<span class="hc"></span><span class="hc l1"></span><span class="hc l2"></span><span class="hc l3"></span><span class="hc l4"></span>많이</div></div>
+  <div class="card" id="plantCalendar">
+    <div class="pc-head">
+      <button id="plantPrev" aria-label="이전 달">‹</button>
+      <h3 id="plantTitle" aria-live="polite"></h3>
+      <button id="plantNext" aria-label="다음 달">›</button>
+    </div>
+    <div id="plantSummary"></div>
+    <div class="pc-grid pc-week"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
+    <div class="pc-grid" id="plantDays"></div>
+    <div class="pc-strip" id="plantLegend"></div>
+    <p class="sm">씨앗은 쉬어간 날이에요. 안 쌓여도 괜찮아요.</p>
+  </div>
   <div><p class="lab">주간 성장 · 한 주 동안 모은 XP</p><div class="bars" id="wkBars"></div></div>
   <details class="card v2" id="organize"><summary>기록 정리</summary>
     <div class="v2">
@@ -487,6 +526,17 @@ details[open]>.add-summary{margin-bottom:12px}
 .f label,.f .lab{display:block;font-size:14px;font-weight:600;color:var(--mut);margin:0 0 6px}
 .f .btn{min-height:50px;font-size:16px}
 </style>
+<dialog id="plantSheet" role="dialog" aria-modal="true" aria-labelledby="plantDate">
+  <article>
+    <header>
+      <div id="plantArt"></div>
+      <div><h2 id="plantDate"></h2><span id="plantBadge"></span></div>
+      <button class="x" aria-label="닫기" autofocus>✕</button>
+    </header>
+    <div id="plantDetails"></div>
+    <div id="plantXP"></div>
+  </article>
+</dialog>
 <div class="sheet" id="sheet" hidden>
   <div class="scrim" data-act="close"></div>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="shTitle">
@@ -1412,12 +1462,89 @@ function renderProj(){
   $('#archBox').hidden=!ar.length;
   $('#archList').innerHTML=ar.map(x=>taskLi(x,1)).join('');
 }
+const PLANTS=[
+  {id:'seed',name:'씨앗',min:0},
+  {id:'sprout',name:'새싹',min:1},
+  {id:'flower',name:'꽃',min:20},
+  {id:'tree',name:'나무',min:50}
+];
+const plantStage=x=>PLANTS.findLast(stage=>x>=stage.min);
+const plantIcon=(stage,size)=>`<img class="pc-icon" src="./assets/icons/plant-${stage.id}.png" width="${size}" height="${size}" alt="">`;
+$('#plantLegend').innerHTML=PLANTS.map((stage,i)=>{
+  const next=PLANTS[i+1];
+  const range=!i?'0 XP':next?`${stage.min}–${next.min-1}`:`${stage.min}+`;
+  return `<span>${plantIcon(stage,18)}${stage.name} ${range}</span>`;
+}).join('');
+let plantMonth=null;
+function renderCalendar(S,step=0){
+  const today=td(), current=today.slice(0,7)+'-01';
+  const first=pd(plantMonth||current);
+  first.setMonth(first.getMonth()+step);
+  plantMonth=ymd(first)>current?current:ymd(first);
+  const month=pd(plantMonth), year=month.getFullYear(), m=month.getMonth()+1;
+  const length=new Date(year,m,0).getDate(), offset=diff(weekStart(plantMonth),plantMonth);
+  // stats includes every hasRec day and every day with tool entries, even at zero XP.
+  const start=Object.keys(S.per).reduce((a,b)=>a<b?a:b,today);
+  $('#plantTitle').textContent=`${year}년 ${m}월`;
+  $('#plantNext').disabled=plantMonth===current;
+  const counts={seed:0,sprout:0,flower:0,tree:0};
+  let cells='<span></span>'.repeat(offset);
+  for(let n=1;n<=length;n++){
+    const date=addDays(plantMonth,n-1), number=`<span>${n}</span>`;
+    if(date<start||date>today){
+      cells+=`<button class="pc-day" data-date="${date}" disabled>${number}</button>`;
+      continue;
+    }
+    const xp=S.per[date]||0, stage=plantStage(xp);
+    counts[stage.id]++;
+    cells+=`<button class="pc-day" data-date="${date}" data-stage="${stage.id}" aria-haspopup="dialog"
+      aria-label="${m}월 ${n}일 ${stage.name} ${xp.toLocaleString('ko-KR')} XP" ${date===today?'aria-current="date"':''}>${number}${plantIcon(stage,32)}</button>`;
+  }
+  $('#plantDays').innerHTML=cells+'<span></span>'.repeat((7-(offset+length)%7)%7);
+  const grown=counts.tree+counts.flower+counts.sprout;
+  const summary=grown?`${plantMonth===current?'이번 달':m+'월에'} ${grown}일 자랐어요`:'아직 씨앗들이 쉬고 있어요';
+  $('#plantSummary').innerHTML=summary+'<div class="pc-strip">'+PLANTS.slice().reverse().map(stage=>
+    `<span>${plantIcon(stage,20)}${stage.id==='seed'?'쉬어간 날':stage.name} ${counts[stage.id]}</span>`).join('')+'</div>';
+}
+$('#plantPrev').onclick=()=>renderCalendar(stats(),-1);
+$('#plantNext').onclick=()=>renderCalendar(stats(),1);
+const plantSheet=$('#plantSheet');
+$('#plantDays').onclick=e=>{
+  const cell=e.target.closest('button[data-stage]');
+  if(!cell)return;
+  const date=cell.dataset.date, d=pd(date), D=days[date]||{}, xp=stats().per[date]||0;
+  const stage=plantStage(xp), wins=D.wins||[];
+  $('#plantArt').innerHTML=plantIcon(stage,64);
+  $('#plantDate').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`;
+  $('#plantBadge').textContent=`${xp?stage.name:'쉬어간 날'} · ${xp.toLocaleString('ko-KR')} XP${date===td()?' · 오늘':''}`;
+  const section=(title,rows,wide=false)=>rows.length?`<section class="${wide?'':'pc-row'}"><h3>${title}</h3>
+    <div>${rows.map(row=>`<p>${row}</p>`).join('')}</div></section>`:'';
+  $('#plantDetails').innerHTML=[
+    xp?'':'<section><p>이날은 씨앗으로 쉬어갔어요. 씨앗은 땅속에서 다음에 자랄 힘을 모으는 중이에요. 기록이 없어도 괜찮아요.</p></section>',
+    section('기분',(D.moods||[]).map(m=>face(m.m,24)+esc(MOODL[m.m])+(m.note?' · '+esc(m.note.length>80?m.note.slice(0,80)+'…':m.note):''))),
+    section('습관',Object.entries(D.habits||{}).map(([id,level])=>esc(core.habits.find(h=>h.id===id)?.name||'습관')+' · '+esc(LV[level]))),
+    section('해낸 일',wins.slice(0,4).map(w=>esc(w.text)).concat(wins.length>4?[`외 ${wins.length-4}개`]:[])),
+    section('막힘 풀기 · 빠른 비우기',[
+      ...core.unblockLogs.filter(x=>x.date===date).map(x=>x.action==='five'?`5분만 하기 · ${esc(x.title)} · 시작이 반`:`오늘 하기 · ${esc(x.title)}`),
+      ...core.dumpLogs.filter(x=>x.date===date).map(x=>'빠른 비우기 · '+esc(x.text))
+    ],true),
+    section('메모',core.inbox.filter(x=>ymd(new Date(x.t))===date).map(x=>esc(x.text||'음성 메모')))
+  ].join('');
+  $('#plantXP').textContent='이날 모은 XP '+xp.toLocaleString('ko-KR');
+  cell.setAttribute('aria-expanded','true');
+  plantSheet.showModal();
+  plantSheet.scrollTop=0;
+  plantSheet.onclose=()=>{
+    cell.removeAttribute('aria-expanded');
+    cell.focus({preventScroll:true});
+  };
+};
+$('#plantSheet .x').onclick=()=>plantSheet.close();
+plantSheet.onclick=e=>{if(e.target===plantSheet)plantSheet.close()};
+
 function renderHist(S){
-  const t=td(),st=addDays(weekStart(t),-77);let hd=0,hx=0,cells='';
-  for(let i=0;i<84;i++){const d=addDays(st,i),x=S.per[d]||0;if(d<=t&&x){hd++;hx+=x}
-    const l=d>t?'fut':x>=60?'l4':x>=35?'l3':x>=15?'l2':x>0?'l1':'';cells+=`<span class="hc ${l}${d===t?' now':''}" title="${esc(dlabel(d))} · ${fmtXP(x)} XP"></span>`}
-  $('#heat').innerHTML=cells;
-  $('#heatTitle').textContent=`최근 12주 동안 ${hd}일 기록, ${fmtXP(hx)} XP를 모았어요`;
+  const t=td();
+  renderCalendar(S);
   const wk=weekStart(t),W=[];for(let i=7;i>=0;i--){const w=addDays(wk,-7*i);let x=0;for(let j=0;j<7;j++)x+=S.per[addDays(w,j)]||0;W.push([w,x])}
   const mx=Math.max(1,...W.map(w=>w[1]));
   $('#wkBars').innerHTML=W.map(([w,x])=>{const p=pd(w);return `<div class="bar"><span>${w===wk?'이번 주':`${p.getMonth()+1}/${p.getDate()}주`}</span><div><i style="width:${x/mx*100}%;background:var(--accent)"></i></div><em>${fmtXP(x)}</em></div>`}).join('');
@@ -2463,6 +2590,7 @@ async function resetAll(){
   for(const map of [tmr,dirty,busy])for(const key of Object.keys(map))delete map[key];
   stopT();resetUnblock();discardVoice();stopRecognition();voiceBusy=false;
   core=clean;days={};snapshots.clear();snapshot('core');
+  plantMonth=null;
   offerTutorial=welcome=showEmptyDays=false;
   groupTasks=false;habitDraft=[];habitOriginal=[];
   try{sessionStorage.removeItem('selfapp-task-mode')}catch(e){}

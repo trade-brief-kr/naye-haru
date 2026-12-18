@@ -157,19 +157,19 @@ textarea{min-height:110px;resize:vertical}
 .grp{font-family:var(--hand);font-size:18px;color:var(--mut);margin:6px 0 -4px}
 .warn{color:var(--warn);font-weight:600}
   #habitEditor,#projectPicker,#habitAddForm,.project-edit,.pj .body,#projList,.tl{grid-template-columns:minmax(0,1fr)}
-  .hb .row small{margin-left:auto;text-align:right}
   #habitEditor .v2-actions{justify-content:flex-end}
   #projectChoices button{white-space:normal}
-  .habits,#habitRows,.hb,#taskForm{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+  #habitRows,#taskForm{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+  .habits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
   .habits p{margin:0}
-  .hb{border:1.5px solid var(--line);background:var(--bg);border-radius:16px;padding:6px 10px 8px;gap:4px}
+  .habits>p,.habits>.card{grid-column:1/-1}
+  .hb{border:1.5px solid var(--line);background:var(--bg);border-radius:16px;padding:10px 2px 8px;min-height:44px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;justify-items:center;gap:2px;color:var(--mut)}
   .hb[data-on]{background:color-mix(in srgb,var(--grow) 12%,var(--bg));border-color:color-mix(in srgb,var(--grow) 45%,var(--bg))}
-  .hb svg{width:28px;height:28px;flex:none}
-  .hb .row,.tl li span,.pj-title span{min-width:0;overflow-wrap:anywhere}
-  .hb .seg,#taskMode{margin:0;padding:2px}
-  .hb .seg{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .hb .seg button,#taskMode button{min-height:44px;padding:0 4px;font-size:14px}
-  .hb .seg button[aria-pressed=true]{background:color-mix(in srgb,var(--grow) 82%,var(--ink));color:var(--bg)}
+  .hb b{color:var(--ink);font-size:14px;font-weight:700;word-break:keep-all;overflow-wrap:anywhere;text-align:center;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%}
+  .hb i{font-style:normal;font-size:12px;line-height:1.4;min-height:1.4em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tl li span,.pj-title span{min-width:0;overflow-wrap:anywhere}
+  #taskMode{margin:0;padding:2px}
+  #taskMode button{min-height:44px;padding:0 4px;font-size:14px}
   #taskMode{grid-template-columns:repeat(2,minmax(74px,1fr))}
   #habitRows article{border-bottom:1px solid var(--line);padding-bottom:8px;display:grid;gap:5px}
   #habitRows button{padding:0 12px;min-width:44px}
@@ -1343,10 +1343,10 @@ function renderToday(S=stats()){
 function renderHabits(D){
   const n=core.habits.length, done=core.habits.filter(h=>D.habits[h.id]).length;
   $('#habitSummary').textContent=n?`오늘 ${done}/${n}`:'';
-  $('#habits').innerHTML=n?'<p class="sm">오늘 한 만큼만 눌러요. 안 눌러도 괜찮아요.</p>'+core.habits.map(h=>{
+  $('#habits').innerHTML=n?'<p class="sm">눌러서 조금 · 목표만큼 · 목표 이상을 기록해요. 안 눌러도 괜찮아요.</p>'+core.habits.map(h=>{
     const l=D.habits[h.id]||0;
-    return `<article class="hb" ${l?'data-on':''}><div class="row">${sprout(l)}<b>${esc(h.name)}</b><small class="sm">${esc(h.goal||'')}</small></div>
-      <div class="seg" role="group" aria-label="${esc(h.name)}">${[1,2,3].map(i=>`<button data-act="habit" data-v="${esc(h.id)}" data-level="${i}" aria-pressed="${i===l}">${LV[i]}</button>`).join('')}</div></article>`;
+    return `<button class="hb" data-act="habit" data-v="${esc(h.id)}" ${l?'data-on':''} aria-label="${esc(h.name)}, 지금 ${LV[l]||'안 함'}, 누르면 ${LV[(l+1)%4]||'안 함'}">
+      ${sprout(l)}<b>${esc(h.name)}</b><i>${LV[l]||esc(h.goal)}</i></button>`;
   }).join(''):'<div class="card v2"><p class="sm">매일 조금씩 해 보고 싶은 습관을 5개까지 정해 보세요.</p><button class="btn ghost" data-act="editHabits">습관 정하기</button></div>';
 }
 let habitDraft=[],habitOriginal=[];
@@ -1819,7 +1819,7 @@ const A={
   closeHabits:()=>$('#habitEditor').close(),saveHabits,
   habitUp:(b,v)=>moveHabit(+v,+v-1),habitDown:(b,v)=>moveHabit(+v,+v+1),
   habitDelete:(b,v)=>{if(confirm('목록에서 이 습관을 지울까요? 그동안의 기록은 그대로 남아요.')){readHabits();habitDraft.splice(+v,1);drawHabits()}},
-  habit:(b,v)=>{const D=day(td()),l=+b.dataset.level;if(D.habits[v]===l)delete D.habits[v];else D.habits[v]=l;saveDay();render()},
+  habit:(b,v)=>{const D=day(td()),l=((D.habits[v]||0)+1)%4;if(l)D.habits[v]=l;else delete D.habits[v];saveDay();render()},
   taskMode:(b,v)=>{groupTasks=v==='groups';try{sessionStorage.setItem('selfapp-task-mode',v)}catch(e){}renderProj()},
   pickProject:(b,v)=>{
     const picker=$('#projectPicker');picker.dataset.task=v;$('#pickerForm').reset();

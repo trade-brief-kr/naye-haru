@@ -1,4 +1,4 @@
-const CACHE = 'selfapp-v3-14';
+const CACHE = 'selfapp-v3-15';
 const MOOD_ICONS = ['energetic', 'calm', 'spacey', 'drained', 'overwhelmed']
   .map(name => './assets/icons/mood-' + name + '.png');
 const PLANT_ICONS = ['seed', 'sprout', 'flower', 'tree']

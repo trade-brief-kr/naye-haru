@@ -851,6 +851,7 @@ details.rpg[open]>summary{margin-bottom:10px}
 .rpg-gear-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .rpg-gear{display:grid;gap:4px;border:1px solid var(--line);border-radius:var(--radius,12px);padding:8px;font-size:13px;--grade:var(--mut)}
 .rpg-gear b{color:var(--grade,var(--ink))}
+.gear-hint{color:var(--mut);font-size:11.5px;line-height:1.3;word-break:keep-all}
 .rpg-gear[data-grade="2"]{--grade:light-dark(#26814d,#85d6a5)}
 .rpg-gear[data-grade="3"]{--grade:light-dark(#3166b6,#9ec6ff)}
 .rpg-gear[data-grade="4"]{--grade:light-dark(#804aae,#d6adff)}
@@ -1009,6 +1010,10 @@ const GEAR = [
   ['투구','🪖',[15,50,120,300]], ['갑옷','🥋',[20,60,150,400]],
   ['장갑','🧤',[15,50,120,300]], ['신발','🥾',[7,30,90,200]],
   ['반지','💍',[3,6,10,16]], ['목걸이','📿',[3,6,10,20]]
+];
+const GEAR_HINTS = [
+  '내 직업 분야 한 일','프로젝트 할 일 완료','기분 기록','매일 습관 체크',
+  '적어 둔 할 일 완료','기록한 날 수','달성한 업적 수','3일 이상 쉬고 돌아온 횟수'
 ];
 const GRADES = ['미착용','일반','고급','희귀','영웅','전설'];
 const classify = text=>CLASS_KEYWORDS.find(([,pattern])=>pattern.test(text||''))?.[0];
@@ -3303,6 +3308,7 @@ function renderRpg(S){
   $('#rpgGearTitle').textContent='장비 티어 T'+equipmentTier(S.L);
   $('#rpgGear').innerHTML=S.gear.map((g,i)=>`<div class="rpg-gear" data-grade="${g.grade}">
     <small>${GEAR[i][1]} ${GEAR[i][0]}</small><strong>${JOBS[cls].gear[i]}</strong>
+    <span class="gear-hint">${i===0&&cls==='novice'?'한 일 기록':GEAR_HINTS[i]}</span>
     <b>${GRADES[g.grade]}${g.grade?' +'+g.plus:''}</b>
     <div class="trk"><i style="width:${g.progress*100}%"></i></div>
     <small>${g.count}${g.next?' / '+g.next:' · 전설'}</small></div>`).join('');

@@ -76,7 +76,7 @@ button{cursor:pointer}
 </style>
 <div id="appScroll">
 <header class="top"><div class="wrap greeting">
-  <div><div class="rpg-greeting"><h1 id="hello">오늘은 어때?</h1><img id="rpgSticker" class="rpg-sticker" src="assets/char/front.png" width="44" height="44" alt="" onerror="this.onerror=null;this.src='assets/char/front.png'"><button type="button" id="tutorialBtn" data-act="openTutorial" aria-label="사용법 튜토리얼" aria-haspopup="dialog" title="사용법 보기">?</button></div><p id="hdrSubtitle"><span id="hdrToday"><span id="today"></span> · <span id="lvChip"></span> · <span id="note">불러오는 중…</span></span><span id="hdrSummary" hidden></span></p>
+  <div><div class="rpg-greeting"><h1 id="hello">오늘은 어때?</h1><img id="rpgSticker" class="rpg-sticker" src="assets/char/front.png" width="44" height="44" alt="" onerror="this.onerror=null;this.src='assets/char/front.png'"><img id="companionSticker" width="35" height="35" alt="" hidden><button type="button" id="tutorialBtn" data-act="openTutorial" aria-label="사용법 튜토리얼" aria-haspopup="dialog" title="사용법 보기">?</button></div><p id="hdrSubtitle"><span id="hdrToday"><span id="today"></span> · <span id="lvChip"></span> · <span id="note">불러오는 중…</span></span><span id="hdrSummary" hidden></span></p>
     <div id="hdrXpBar" role="progressbar" aria-label="현재 레벨 XP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
     <div id="hdrXpText"><span></span><span></span></div>
   </div>
@@ -364,6 +364,11 @@ details[open]>.add-summary{margin-bottom:12px}
       <div class="xpbar" role="progressbar" aria-label="현재 레벨 XP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="rpgFill"></i></div><p class="sm" id="rpgXP"></p>
       <div class="v2-actions"><button class="btn" id="rpgAdvance" data-act="rpgAdvance">전직하기</button>
         <button class="btn ghost" id="rpgSwitch" data-act="rpgSwitch" hidden>계열 바꾸기</button></div>
+    </section>
+    <section class="card rpg" id="companions" aria-labelledby="companionTitle">
+      <div class="companion-heading"><h2 id="companionTitle">함께하는 동료</h2><span class="sm" id="companionCount"></span></div>
+      <p class="sm">조건을 채우면 새 동료가 찾아와요. 함께할 친구를 골라 보세요.</p>
+      <div id="companionGrid"></div>
     </section>
     <section class="card rpg"><h2>스탯</h2><div class="bars" id="rpgStats"></div></section>
     <div><p class="lab">이번 주 퀘스트 <span class="sm" id="wkRange"></span></p><div class="bars" id="wq"></div></div>
@@ -876,6 +881,31 @@ details.rpg[open]>summary{margin-bottom:10px}
 .rpg-celebration{text-align:center}
 .rpg-greeting{display:flex;align-items:center;gap:6px;height:max(44px,calc(1.1 * clamp(36px,10vw,48px)))}
 .rpg-sticker{flex:none;object-fit:contain}
+#companionSticker{align-self:flex-end;flex:none;margin-left:-6px}
+.rpg-hero-main:has(.hero-companion){grid-template-columns:min(60%,212px) minmax(0,1fr)}
+.rpg-avatar:has(.hero-companion){width:100%;height:auto;display:flex;align-items:flex-end}
+.rpg-avatar:has(.hero-companion) img{width:64%;height:auto}
+.rpg-avatar img.hero-companion{width:36%;margin-bottom:-.5%}
+.rpg-avatar:has(.hero-companion) .rpg-crown{right:38%;top:3%}
+.companion-heading{display:flex;align-items:baseline;justify-content:space-between}
+#companions h2{margin:0}
+#companions p{margin:6px 0 12px;word-break:keep-all}
+#companionGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px 6px}
+.companion-tile{position:relative;display:flex;align-items:center;flex-direction:column;padding:5px 1px 7px;background:var(--card);border:1px solid var(--line);border-radius:13px;text-align:center;font-size:11px;line-height:1.35;letter-spacing:-.04em;word-break:keep-all;overflow-wrap:anywhere;color:var(--mut)}
+.companion-tile img{width:min(100%,64px);height:auto}
+.companion-tile b{color:var(--ink);margin:3px 0;font-size:11px}
+.companion-tile[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-card)}
+.companion-tile.locked img{filter:grayscale(1);opacity:.36}
+.companion-tile.locked b{color:var(--mut)}
+.companion-badge{position:absolute;right:0;top:-4px;border-radius:50%;display:grid;place-items:center;width:18px;height:18px;background:var(--accent);color:white}
+.companion-badge svg{width:13px;height:13px}
+.locked .companion-badge{background:var(--bg);color:var(--mut)}
+@media(max-width:370px){
+  #companions{padding:12px 8px}
+  #companionGrid{column-gap:4px}
+  .companion-tile,.companion-tile b{font-size:10px;letter-spacing:-.06em}
+  .rpg-greeting:has(#companionSticker:not([hidden])) h1{font-size:32px}
+}
 </style>
 <dialog class="v2-dialog v2" id="rpgDialog" role="dialog" aria-labelledby="rpgDialogTitle">
   <div class="v2-head"><h2 id="rpgDialogTitle"></h2><button class="x" data-act="closeDialog" aria-label="닫기" autofocus>×</button></div>
@@ -1018,11 +1048,34 @@ const GEAR_HINTS = [
 const GRADES = ['미착용','일반','고급','희귀','영웅','전설'];
 const classify = text=>CLASS_KEYWORDS.find(([,pattern])=>pattern.test(text||''))?.[0];
 const projectClass = p=>p&&(classify(p.area)||classify(p.name));
+const validT=n=>Number.isFinite(n)&&n>=0&&n<=8640000000000000;
+const COMPANIONS=[
+  ['puppy','아기 강아지','첫 기록',1,S=>S.rec],
+  ['bunny','하얀 토끼','기록 14일',14,S=>S.rec],
+  ['cat','식빵 고양이','기록 30일',30,S=>S.rec],
+  ['hamster','동글 햄스터','습관 체크 60회',60,S=>S.habitN],
+  ['penguin','아기 펭귄','할 일 완료 30개',30,S=>S.planned],
+  ['otter','아기 수달','기분 기록 40회',40,S=>S.moodN],
+  ['fox','작은 여우','프로젝트 3개 완료',3,()=>core.projects.filter(p=>p.status==='완료').length],
+  // Day toolEntries mirror XP from these actions.
+  ['bear','아기 곰','5분만 하기 · 빠른 비우기 20회',20,()=>core.unblockLogs.filter(x=>x.action==='five').length+core.dumpLogs.length],
+  ['hedgehog','아기 고슴도치','나무 10그루',10,S=>Object.values(S.per).filter(xp=>xp>=50).length],
+  ['dragon','작은 용','레벨 30',30,S=>S.L]
+];
+const validCompanion=id=>COMPANIONS.some(([key])=>key===id);
+function companionProgress(S){
+  return COMPANIONS.map(([id,name,label,target,count])=>{
+    const value=count(S);
+    return {id,name,label,target,value,unlocked:value>=target,src:`assets/companions/comp-${id}.png`};
+  });
+}
 function normalizeRpg(r={}){
   r=r||{};
   const cls=CLASSES.includes(r.cls)?r.cls:null;
   const tier=cls&&Number.isInteger(r.tier)?Math.max(0,Math.min(4,r.tier)):0;
   return {...r,cls:tier?cls:null,tier,path:tier>=2?(r.path==='b'?'b':'a'):null,
+    companion:validCompanion(r.companion)?r.companion:null,
+    companionUpdatedAt:validT(r.companionUpdatedAt)?r.companionUpdatedAt:0,
     advancedAt:r.advancedAt||{},weaponBest:r.weaponBest||{},
     rewards:Array.isArray(r.rewards)?r.rewards:[],xpFloor:r.xpFloor||0};
 }
@@ -1136,6 +1189,8 @@ function stats(){
   }));
   xp=Math.max(core.rpg.xpFloor,Math.round(xp*10)/10);
   const S={xp,todayXP,per,back,rec:ds.length,wins,habitN,moodN,area,pw,...RPG,...lvl(xp)};
+  S.companions=companionProgress(S);
+  S.companion=S.companions.find(c=>c.unlocked&&c.id===core.rpg.companion);
   S.achievements=achievements(S);
   const cls=core.rpg.cls||'novice';
   const weapon=Math.max(cls==='novice'?wins:RPG.classWins[cls]||0,core.rpg.weaponBest[cls]||0);
@@ -1667,6 +1722,9 @@ function render(){
   remaining.textContent=S.L===100?'최고 레벨':`다음 레벨까지 ${feedbackXP(S.need-S.into)} XP`;
   todayGain.textContent=`오늘 +${feedbackXP(S.todayXP)} XP`;
   $('#rpgSticker').src=rpgArt(currentArt());
+  const sticker=$('#companionSticker');
+  sticker.hidden=view!=='today'||!S.companion;
+  if(!sticker.hidden){sticker.src=S.companion.src;sticker.alt=S.companion.name}
   if(mode!=='init')rememberRpg(S);
   ({today:renderToday,proj:renderProj,hist:renderHist,me:renderMe})[view](S);
   renderV2();
@@ -2685,7 +2743,6 @@ const safeId=x=>string(x)&&x.length>0&&!['__proto__','prototype','constructor'].
 const clockMap=x=>object(x)&&Object.entries(x).every(([k,v])=>safeId(k)&&number(v)&&v>=0);
 const tombstones=x=>object(x)&&Object.entries(x).every(([k,v])=>[...CORE_LISTS,...DAY_LISTS].includes(k)&&clockMap(v));
 const validMood=n=>Number.isInteger(n)&&n>=1&&n<=5;
-const validT=n=>number(n)&&n>=0&&n<=8640000000000000;
 const validTextEntry=x=>string(x.text)&&validT(x.t)&&optional(x.audioId,safeId)&&optional(x.pid,string)&&optional(x.mood,validMood)&&optional(x.archived,v=>typeof v==='boolean');
 const coreValidators={
   projects:x=>string(x.name)&&optional(x.area,string)&&PSTAT.includes(x.status),
@@ -2704,7 +2761,8 @@ function validList(list,key,check){
 const levelNumber=n=>Number.isInteger(n)&&n>=1&&n<=100;
 const nonnegative=n=>number(n)&&n>=0;
 function validRpg(r){
-  return object(r)&&optional(r.cls,x=>CLASSES.includes(x))&&
+  return object(r)&&optional(r.companion,validCompanion)&&
+    (r.companionUpdatedAt===undefined||validT(r.companionUpdatedAt))&&optional(r.cls,x=>CLASSES.includes(x))&&
     optional(r.tier,x=>Number.isInteger(x)&&x>=0&&x<=4)&&optional(r.path,x=>x==='a'||x==='b')&&
     optional(r.advancedAt,x=>object(x)&&Object.entries(x).every(([k,v])=>/^[1-4]$/.test(k)&&validDate(v)))&&
     optional(r.weaponBest,x=>object(x)&&Object.entries(x).every(([k,v])=>Object.hasOwn(JOBS,k)&&Number.isSafeInteger(v)&&v>=0))&&
@@ -2719,7 +2777,11 @@ function mergeRpg(a,b){
     const old=rewards.get(x.id);
     if(!old||versionOf(x)>versionOf(old))rewards.set(x.id,x);
   }
-  return {...job,advancedAt:{...other.advancedAt,...job.advancedAt},
+  const at=a.companionUpdatedAt||0, bt=b.companionUpdatedAt||0;
+  // On equal timestamps, use the same ID ordering on both devices.
+  const selected=bt>at||(bt===at&&(b.companion||'')>(a.companion||''))?b:a;
+  return {...job,companion:selected.companion??null,companionUpdatedAt:Math.max(at,bt),
+    advancedAt:{...other.advancedAt,...job.advancedAt},
     weaponBest:combineClocks(a.weaponBest,b.weaponBest),
     xpFloor:Math.max(a.xpFloor,b.xpFloor),seenLevel:Math.max(a.seenLevel||0,b.seenLevel||0)||undefined,
     rewards:[...rewards.values()]};
@@ -3282,13 +3344,27 @@ function advancement(S){
   return tier===4?[]:[['레벨',S.L,ADV_LEVEL[tier+1]],...conditions[tier]];
 }
 const canAdvance=list=>list.length>0&&list.every(([,n,target])=>n>=target);
+function renderCompanions(S){
+  const list=S.companions;
+  $('#companionCount').textContent=`${list.filter(c=>c.unlocked).length} / ${list.length}`;
+  $('#companionGrid').innerHTML=list.map(c=>{
+    const selected=c===S.companion;
+    const body=`<img src="${c.src}" alt=""><b>${c.name}</b><span>${c.label}</span>`;
+    if(!c.unlocked)return `<div class="companion-tile locked" data-v="${c.id}">${body}
+      <span>${c.value}/${c.target}</span><span class="companion-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="잠김"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span></div>`;
+    return `<button type="button" class="companion-tile" data-act="companion" data-v="${c.id}" aria-pressed="${selected}">${body}
+      ${selected?`<span class="companion-badge">${icon('check')}</span>`:''}</button>`;
+  }).join('');
+}
 function renderRpg(S){
+  renderCompanions(S);
   const r=core.rpg, cls=r.cls||'novice', art=currentArt();
   const rare=S.gear.slice(2,6).filter(g=>g.grade>=3).length;
   const aura=rare>=4?'aura-2':rare>=2?'aura-1':'';
   const master=isMaster(S), ready=canAdvance(advancement(S));
   $('#rpgAvatar').className='rpg-avatar '+aura;
   $('#rpgAvatar').innerHTML=rpgImage(art,150)+(master?`<svg class="rpg-crown" role="img" aria-label="마스터 왕관" viewBox="0 0 32 24"><path fill="#ffd45a" stroke="#875914" stroke-width="1.5" d="M2 4l7 6 7  -8 7 8 7-6-4 17H6Z"/></svg>`:'');
+  if(S.companion)$('#rpgAvatar').insertAdjacentHTML('beforeend',`<img class="hero-companion" src="${S.companion.src}" alt="${S.companion.name}">`);
   $('#rpgJob').textContent=jobName(r.cls,r.tier,r.path)+(master?' · 마스터':'');
   $('#rpgLevel').textContent='Lv '+S.L;
   $('#rpgXP').textContent=`${fmtXP(S.xp)} XP · ${S.L===100?'MAX':`다음 레벨까지 ${fmtXP(S.need-S.into)} XP`}`;
@@ -3390,6 +3466,14 @@ function changeClass(cls,S){
   r.cls=cls;
 }
 Object.assign(A,{
+  companion:(b,id)=>{
+    if(!stats().companions.some(c=>c.id===id&&c.unlocked))return;
+    const r=core.rpg;
+    r.companion=r.companion===id?null:id;
+    r.companionUpdatedAt=Math.min(8640000000000000,Math.max(Date.now(),r.companionUpdatedAt+1));
+    saveCore();render();
+    $(`#companionGrid button[data-v="${id}"]`).focus({preventScroll:true});
+  },
   rpgAdvance:advanceDialog,
   rpgConfirm:()=>{
     const r=core.rpg, S=stats(), choice=$('#rpgDialog input:checked')?.value;

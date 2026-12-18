@@ -1,4 +1,6 @@
-const CACHE = 'selfapp-v3-16';
+const CACHE = 'selfapp-v3-17';
+const COMPANIONS = ['puppy', 'bunny', 'cat', 'hamster', 'penguin', 'otter', 'fox', 'bear', 'hedgehog', 'dragon']
+  .map(id => './assets/companions/comp-' + id + '.png');
 const MOOD_ICONS = ['energetic', 'calm', 'spacey', 'drained', 'overwhelmed']
   .map(name => './assets/icons/mood-' + name + '.png');
 const PLANT_ICONS = ['seed', 'sprout', 'flower', 'tree']
@@ -7,7 +9,7 @@ const RPG_PATH = new URL('./assets/rpg/', self.registration.scope).href;
 const RPG_IDS = ['novice', ...['warrior', 'mage', 'archer', 'healer'].flatMap(job =>
   ['1', '2a', '2b', '3a', '3b', '4a', '4b'].map(tier => job + '_' + tier)
 )];
-const ASSETS = ['./index.html', './assets/fonts/NanumDaSiSiJagHae.ttf', './assets/fonts/NanumBaReunHiPi.woff2', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './assets/char/front.png', ...MOOD_ICONS, ...PLANT_ICONS];
+const ASSETS = ['./index.html', './assets/fonts/NanumDaSiSiJagHae.ttf', './assets/fonts/NanumBaReunHiPi.woff2', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './assets/char/front.png', ...MOOD_ICONS, ...PLANT_ICONS, ...COMPANIONS];
 const INDEX = new URL(ASSETS[0], self.registration.scope).href;
 const urls = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 

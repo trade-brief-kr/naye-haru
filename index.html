@@ -55,7 +55,12 @@ button{cursor:pointer}
 .v2 label:not(.record-choice){display:grid;gap:4px;font-size:14px}
 .v2-list{display:grid;gap:8px}
 .v2-item{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:6px}
-.v2-review{border-left:4px solid var(--accent-soft);padding-left:12px;margin-top:12px}
+#challengeBoard{display:flex;flex-wrap:wrap;gap:10px;padding:6px 0}
+.challenge-stamp{display:grid;place-items:center;width:40px;height:40px;border:2px dashed var(--accent-soft);border-radius:50%}
+.challenge-stamp.filled{background:var(--accent);border:0;color:white;font-size:22px;font-weight:700}
+.challenge-badge{background:var(--accent-soft);color:var(--accent-ink);padding:4px 10px;border-radius:20px;font-size:14px}
+#challengeBody .ghost{font-size:14px;padding-inline:12px}
+#challengeForm .ghost{flex:1;padding-inline:8px}
 .v2 audio{width:100%;max-width:100%}
 .v2 dialog,.v2-dialog{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:18px;width:min(92vw,520px);max-height:85dvh;padding:18px;overflow:auto}
 .v2-dialog::backdrop{background:#10132a88}
@@ -97,7 +102,7 @@ main{padding:14px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(saf
 .sm{font-size:13px;color:var(--mut)}
 .inl{display:flex;gap:8px}
 .inl input{flex:1}
-input[type=text],input[type=password],input[type=date],select,textarea{min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:16px;width:100%}
+#challengeGoal,input[type=text],input[type=password],input[type=date],select,textarea{min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:16px;width:100%}
 textarea{min-height:110px;resize:vertical}
 .btn{min-height:46px;border-radius:12px;border:0;padding:0 16px;background:var(--accent);color:white;font-weight:700;white-space:nowrap}
 .ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
@@ -212,15 +217,12 @@ textarea{min-height:110px;resize:vertical}
   </details>
   <div class="project-extras">
     <details class="card v2" id="experiment">
-      <summary id="experimentSummary">2주 실험</summary>
-      <div class="v2">
-        <h3>2주 열정 실험</h3>
-        <p class="sm">2026.12.07 ~ 2026.12.20 <span id="experimentDay"></span></p>
-        <div class="v2-list" id="experimentProgress"></div>
-        <div class="v2-actions"><button class="btn" data-act="session">실험 세션 기록</button></div>
-        <details id="review"><summary id="reviewTitle">12/20 돌아보기 · 미리 보기</summary><div class="v2 v2-review" id="reviewBody"></div></details>
-        <details><summary>지난 실험 세션</summary><div class="v2-list" id="sessionList"></div></details>
-      </div>
+      <summary id="challengeSummary">미니 챌린지</summary>
+      <div class="v2" id="challengeBody"></div>
+      <details id="challengeHistory" hidden>
+        <summary>지난 챌린지</summary>
+        <div class="v2-list" id="challengeList"></div>
+      </details>
     </details>
     <details class="card v2" id="deadlines">
       <summary id="deadlineSummary">마감 일정</summary>
@@ -680,14 +682,16 @@ details[open]>.add-summary{margin-bottom:12px}
   <form class="inl" id="pickerForm"><input type="text" id="pickerName" aria-label="새 프로젝트 이름" placeholder="프로젝트 이름" required><button class="btn">+ 새 프로젝트</button></form>
   <button class="btn ghost" data-act="closePicker">닫기</button>
 </dialog>
-<dialog class="v2-dialog v2" id="sessionDialog" aria-labelledby="sessionHeading">
-  <h3 id="sessionHeading">실험 세션 기록</h3>
-  <form id="sessionForm" class="v2">
-    <label>실험<select id="sessionExperiment" required></select></label>
-    <label>날짜<input type="date" id="sessionDate" required></label>
-    <div class="v2-fields" id="scoreFields"></div>
-    <label>짧은 메모 (선택)<input type="text" id="sessionNote" maxlength="180"></label>
-    <div class="v2-actions"><button class="btn">세션 저장</button><button type="button" class="btn ghost" data-act="closeDialog">닫기</button></div>
+<dialog class="v2-dialog v2" id="challengeDialog" aria-labelledby="challengeHeading">
+  <h3 id="challengeHeading">새 챌린지 시작</h3>
+  <form id="challengeForm" class="v2">
+    <label>목표 이름<input type="text" id="challengeName" maxlength="40" required pattern=".*\S.*" placeholder="예: 영어 기사 읽기"></label>
+    <label>목표 횟수<input type="number" id="challengeGoal" min="1" max="30" required></label>
+    <div class="v2-actions" id="challengeGoals"></div>
+    <div>기간 <span class="sm" id="challengeStart"></span></div>
+    <div class="v2-actions" id="challengePeriods"></div>
+    <label>종료일<input type="date" id="challengeEnd" required></label>
+    <div class="v2-actions"><button class="btn" id="challengeSubmit">시작하기</button><button type="button" class="btn ghost" data-act="closeDialog">닫기</button></div>
   </form>
 </dialog>
 <dialog class="v2-dialog v2" id="deadlineDialog" aria-labelledby="deadlineHeading">
@@ -1180,6 +1184,13 @@ function stats(){
       if(entry.cls)RPG.areaXP[entry.cls]=(RPG.areaXP[entry.cls]||0)+entry.xp;
     }
   }
+  let challengeXP=0;
+  for(const c of core.challenges){
+    c.stamps.forEach(({date},i)=>{
+      const gain=5+(i+1===c.goal?30:0);
+      per[date]=(per[date]||0)+gain;challengeXP+=gain;
+    });
+  }
   let todayXP=per[today]||0;
   const beforeToday=weekQ(thisWeek,today);
   weeks.forEach(wk=>weekQ(wk).forEach(([,value,target],i)=>{
@@ -1187,8 +1198,10 @@ function stats(){
     xp+=30;
     if(wk===thisWeek&&beforeToday[i][1]<target)todayXP+=30;
   }));
-  xp=Math.max(core.rpg.xpFloor,Math.round(xp*10)/10);
-  const S={xp,todayXP,per,back,rec:ds.length,wins,habitN,moodN,area,pw,...RPG,...lvl(xp)};
+  // Keep reversible stamps out of the permanent RPG XP floor.
+  const baseXP=Math.max(core.rpg.xpFloor,Math.round(xp*10)/10);
+  xp=baseXP+challengeXP;
+  const S={xp,baseXP,todayXP,per,back,rec:ds.length,wins,habitN,moodN,area,pw,...RPG,...lvl(xp)};
   S.companions=companionProgress(S);
   S.companion=S.companions.find(c=>c.unlocked&&c.id===core.rpg.companion);
   S.achievements=achievements(S);
@@ -1215,7 +1228,7 @@ function starter(){
     tasks:[mk('관심 있는 대학원 홈페이지 하나 열어보기','p1',2,'lie'),mk('지원 마감일 확인하기','p1',3,'lie'),mk('지원 요건 저장하기','p1',5,'sit'),mk('SOP 소재 3개 메모','p1',20,'focus'),mk('추천서 부탁 메일 쓰기','p1',15,'sit',4),mk('영어 듣기 15분','p4',15,'lie'),mk('누워서 스트레칭 1분','p2',1,'lie'),mk('산책 10분','p2',10,'move'),mk('다음 에피소드 아이디어 메모','p3',5,'lie')],
     habits:[],habitModel:2};
 }
-const CORE_LISTS=['projects','tasks','habits','inbox','attractions','sessions','unblockLogs','dumpLogs'];
+const CORE_LISTS=['projects','tasks','habits','inbox','attractions','sessions','challenges','unblockLogs','dumpLogs'];
 const DAY_LISTS=['moods','wins','toolEntries'];
 const HABIT_MAX=5;
 const oldHabits=[['h1','공부','5분'],['h2','스트레칭','1분'],['h3','움직이기','5분'],['h4','식생활','사진 한 장'],['h5','자기 기록','감정 한 번']];
@@ -1928,7 +1941,7 @@ const A={
   se:(b,v)=>{sh.e=sh.e===+v?null:+v;renderSheet()},
 };
 const toolXpActions=new Set(['unblockFinish','dumpRelease']);
-const xpActions=new Set(['complete','tdone','habit','mood','rpgConfirm','rpgSwitchConfirm']);
+const xpActions=new Set(['stampChallenge','complete','tdone','habit','mood','rpgConfirm','rpgSwitchConfirm']);
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');
   if(!b||b.tagName==='SELECT')return;
@@ -2000,15 +2013,12 @@ onSub('#fMemo',()=>{const v=$('#memoText').value.trim();if(!v)return;core.inbox.
 let nT;$('#nameIn').addEventListener('input',e=>{clearTimeout(nT);nT=setTimeout(()=>{nT=null;core.name=e.target.value.trim().slice(0,20);saveCore();render()},700)});
 let dayNow=td();setInterval(()=>{if(td()!==dayNow){dayNow=td();skip=0;render()}},60000);
 
-/* 열정 실험 */
+/* 이전 실험 기록과 공통 선택 항목 */
 const EXPERIMENTS={writing:'정의와 사회에 관한 글쓰기',mentoring:'멘토링',analysis:'독립 분석'};
-const SCORE_NAMES=['에너지','끌림','몰입','나다움'];
-const FIRST_DAY='2026-12-07', REVIEW_DAY='2026-12-20';
 const opt=(id,label)=>`<option value="${esc(id)}">${esc(label)}</option>`;
 const EMPTY=opt('','선택 안 함'), KEEP=opt('~','그대로 두기');
 const projectOpts=()=>core.projects.map(p=>opt(p.id,p.name)).join('');
 const moodOpts=()=>MOODS.map(([,label,value])=>opt(value,label)).join('');
-const expOpts=Object.entries(EXPERIMENTS).map(([id,label])=>opt(id,label)).join('');
 const byRecent=(a,b)=>b.date.localeCompare(a.date)||b.t-a.t;
 function setOptions(selector,html){
   const select=$(selector);
@@ -2018,46 +2028,69 @@ function setOptions(selector,html){
   select.dataset.options=html;
   if(Array.from(select.options).some(o=>o.value===selected))select.value=selected;
 }
-$('#sessionExperiment').innerHTML=expOpts;
-$('#scoreFields').innerHTML=SCORE_NAMES.map((name,i)=>`<label>${name}<select id="score${i}" required>
-  ${opt('','점수 선택')}${[1,2,3,4,5].map(n=>opt(n,n)).join('')}</select></label>`).join('');
-let sessionId='';
-function sessionStats(){
-  return Object.entries(EXPERIMENTS).map(([id,name])=>{
-    const items=core.sessions.filter(s=>s.experiment===id), count=items.length;
-    const sums=SCORE_NAMES.map((_,i)=>items.reduce((sum,s)=>sum+s.scores[i],0));
-    return {name,count,sums,total:sums.reduce((a,b)=>a+b,0),avg:sums.map(n=>count?n/count:0)};
-  });
+/* 미니 챌린지 */
+const activeChallenge=()=>core.challenges.filter(c=>!c.archived).sort((a,b)=>versionOf(b)-versionOf(a))[0];
+const challengePeriod=c=>esc(c.start)+' ~ '+esc(c.end);
+const newChallengeButton='<button class="btn" data-act="newChallenge">새 챌린지 시작</button>';
+function renderChallenge(){
+  const c=activeChallenge(), summary=$('#challengeSummary'), body=$('#challengeBody');
+  summary.textContent='미니 챌린지';
+  if(!c){
+    body.innerHTML=`<p class="sm">단기 목표를 하나 정해 할 때마다 +1 도장을 찍어 보세요. 안 정해도 괜찮아요.</p>
+      <div class="v2-actions">${newChallengeButton}</div>`;
+  }else{
+    const n=c.stamps.length, done=n>=c.goal, left=diff(td(),c.end), count=n+'/'+c.goal+'회';
+    const due=left<0?'기간 지남':left===0?'D-day':'D-'+left;
+    summary.textContent+=done?' · 완료':` · ${count} · ${due}`;
+    body.innerHTML=`<div><h3>${esc(c.name)} ${done?'<span class="challenge-badge">완료</span>':''}</h3>
+      <p class="sm">${challengePeriod(c)}</p></div>
+      <div id="challengeBoard" role="img" aria-label="도장 ${count}">${Array.from({length:c.goal},(_,i)=>
+        i<n?'<span class="challenge-stamp filled">✓</span>':'<span class="challenge-stamp"></span>').join('')}</div>
+      ${done?'<b>해냈어요! 목표를 모두 채웠어요 🎉</b>':left<0?`<b>수고했어요! ${count} 해냈어요.</b>`:''}
+      <div class="v2-actions">
+        ${done?'<button class="btn" data-act="archiveChallenge">완료하고 보관하기</button>':''}
+        ${done||left<0?newChallengeButton:'<button class="btn" data-act="stampChallenge">+1 도장 찍기</button>'}
+        <button class="btn ghost" data-act="undoChallenge" ${n?'':'disabled'}>되돌리기</button>
+      </div>
+      <div class="v2-actions"><button class="btn ghost" data-act="editChallenge">수정</button>
+        <button class="btn ghost" data-act="clearChallenge">비우기</button></div>`;
+  }
+  const past=core.challenges.filter(x=>x.archived).sort((a,b)=>versionOf(b)-versionOf(a));
+  $('#challengeHistory').hidden=!past.length;
+  $('#challengeList').innerHTML=past.map(x=>`<article class="v2-item"><b>${esc(x.name)} · ${x.stamps.length}/${x.goal}회</b>
+    <p class="sm">${challengePeriod(x)}</p></article>`).join('');
 }
-function renderExperiment(){
-  const today=td(), reviewDay=today>=REVIEW_DAY;
-  $('#experimentDay').textContent=today<FIRST_DAY?'· 시작 전':`· ${Math.min(14,diff(FIRST_DAY,today)+1)}일차 / 14일`;
-  $('#experimentSummary').textContent='2주 실험 '+$('#experimentDay').textContent;
-  const groups=sessionStats();
-  $('#experimentProgress').innerHTML=groups.map(({name,count,avg})=>`<article class="v2-item"><b>${name} · ${count}회</b>
-    ${count?`<p class="sm">${SCORE_NAMES.map((label,i)=>label+' '+avg[i].toFixed(1)).join(' · ')}</p>`:''}</article>`).join('');
-  const ranked=groups.filter(x=>x.count).sort((a,b)=>
-    b.sums[1]*a.count-a.sums[1]*b.count||b.total*a.count-a.total*b.count||b.count-a.count);
-  $('#reviewTitle').textContent=reviewDay?'12/20 돌아보기':'12/20 돌아보기 · 미리 보기';
-  $('#reviewTitle').style.background=reviewDay?'color-mix(in srgb,var(--sun) 25%,transparent)':'';
-  $('#reviewBody').innerHTML=ranked.length?`<p><b>가장 끌린 실험</b><br>${ranked[0].name} · 끌림 평균 ${ranked[0].avg[1].toFixed(1)}</p>`+
-    groups.map(({name,count,avg})=>`<article class="v2-item"><b>${name}</b>${count?SCORE_NAMES.map((label,i)=>
-    `<div class="bar"><span>${label}</span><div><i style="width:${avg[i]*20}%;background:var(--accent-ink)"></i></div><em>${avg[i].toFixed(1)}</em></div>`).join(''):'<p class="sm">아직 남긴 세션이 없어요.</p>'}</article>`).join(''):
-    '<p>아직 비교할 기록이 없어요. 마음이 움직일 때 한 번 남겨도 좋아요.</p>';
-  $('#sessionList').innerHTML=core.sessions.slice().sort(byRecent).map(s=>`<article class="v2-item">
-    <b>${EXPERIMENTS[s.experiment]}</b><p class="sm">${esc(s.date)} · ${SCORE_NAMES.map((label,i)=>label+' '+s.scores[i]).join(' · ')}</p>
-    ${s.note?`<p>${esc(s.note)}</p>`:''}<div class="v2-actions">
-    <button class="btn ghost" data-act="session" data-v="${esc(s.id)}">수정</button>
-    <button class="btn ghost" data-act="deleteSession" data-v="${esc(s.id)}">삭제</button></div></article>`).join('')||'<p class="sm">아직 남긴 세션이 없어요.</p>';
+const challengePresets=(values,act,unit)=>values.map(n=>
+  `<button type="button" class="btn ghost" data-act="${act}" data-v="${n}">${n}${unit}</button>`).join('');
+$('#challengeGoals').innerHTML=challengePresets([3,5,7,10],'challengeGoal','회');
+$('#challengePeriods').innerHTML=challengePresets([7,14,30],'challengePeriod','일');
+function openChallenge(c){
+  const start=c?.start||td();
+  $('#challengeForm').dataset.id=c?.id||'';
+  $('#challengeHeading').textContent=c?'챌린지 수정':'새 챌린지 시작';
+  $('#challengeName').value=c?.name||'';
+  $('#challengeGoal').value=c?.goal||5;
+  $('#challengeStart').textContent=start+'부터';
+  $('#challengeEnd').min=start;
+  $('#challengeEnd').value=c?.end||addDays(start,13);
+  $('#challengeSubmit').textContent=c?'저장':'시작하기';
+  $('#challengeDialog').showModal();
 }
-onSub('#sessionForm',()=>{
-  const s=core.sessions.find(s=>s.id===sessionId);
-  const fields={date:$('#sessionDate').value,experiment:$('#sessionExperiment').value,
-    scores:SCORE_NAMES.map((_,i)=>+$('#score'+i).value),note:$('#sessionNote').value.trim()};
-  if(!validDate(fields.date)||!Object.hasOwn(EXPERIMENTS,fields.experiment)||!fields.scores.every(n=>n>=1&&n<=5))return;
-  if(s)Object.assign(s,fields);
-  else core.sessions.push({id:nid(),t:Date.now(),...fields});
-  saveCore();$('#sessionDialog').close();render();toast('실험에서 느낀 점을 남겼어요.');
+function archiveChallenge(c){
+  c.archived=true;c.archivedAt=td();
+}
+onSub('#challengeForm',()=>{
+  const id=$('#challengeForm').dataset.id, c=activeChallenge();
+  const name=$('#challengeName').value.trim(), goal=+$('#challengeGoal').value, end=$('#challengeEnd').value;
+  if(!name||!Number.isInteger(goal)||goal<1||goal>30||!validDate(end))return;
+  if(id){
+    if(c?.id!==id)return;
+    Object.assign(c,{name,goal,end});
+  }else{
+    if(c)archiveChallenge(c);
+    core.challenges.push({id:nid(),t:Date.now(),name,goal,start:td(),end,stamps:[],archived:false});
+  }
+  saveCore();$('#challengeDialog').close();render();toast(id?'챌린지를 수정했어요.':'가볍게 시작해 봐요!');
 });
 
 /* 마감 */
@@ -2360,25 +2393,33 @@ function renderV2(){
   if(view==='hist'){
     renderOrganize();
   }else if(view==='proj'){
-    renderExperiment();renderDeadlines();renderProjectExtras();
+    renderChallenge();renderDeadlines();renderProjectExtras();
   }
 }
 
 Object.assign(A,{
   closeDialog:b=>b.closest('dialog').close(),
-  session:(b,id)=>{
-    const s=core.sessions.find(s=>s.id===id);
-    sessionId=s?.id||'';
-    $('#sessionHeading').textContent=s?'실험 세션 수정':'실험 세션 기록';
-    $('#sessionExperiment').value=s?.experiment||'writing';
-    $('#sessionDate').value=s?.date||td();
-    SCORE_NAMES.forEach((_,i)=>$('#score'+i).value=s?.scores[i]||'');
-    $('#sessionNote').value=s?.note||'';
-    $('#sessionDialog').showModal();
+  newChallenge:()=>openChallenge(),
+  editChallenge:()=>openChallenge(activeChallenge()),
+  challengeGoal:(b,v)=>{$('#challengeGoal').value=v},
+  challengePeriod:(b,v)=>{$('#challengeEnd').value=addDays($('#challengeEnd').min,+v-1)},
+  stampChallenge:()=>{
+    const c=activeChallenge();
+    if(!c||c.stamps.length>=c.goal||c.end<td())return;
+    c.stamps.push({date:td(),t:Date.now()});saveCore();render();
   },
-  deleteSession:(b,id)=>{
-    if(!confirm('이 세션을 지울까요?'))return;
-    core.sessions=core.sessions.filter(s=>s.id!==id);saveCore();render();
+  undoChallenge:()=>{
+    const c=activeChallenge();
+    if(!c?.stamps.length)return;
+    c.stamps.pop();saveCore();render();
+  },
+  archiveChallenge:()=>{
+    archiveChallenge(activeChallenge());saveCore();render();toast('지난 챌린지에 보관했어요.');
+  },
+  clearChallenge:()=>{
+    const c=activeChallenge();
+    if(!c||!confirm('이 챌린지를 비울까요? 도장과 받은 XP도 함께 사라져요.'))return;
+    core.challenges=core.challenges.filter(x=>x.id!==c.id);saveCore();render();
   },
   grad:()=>{
     let count=0;
@@ -2658,7 +2699,7 @@ async function resetAll(){
   groupTasks=false;habitDraft=[];habitOriginal=[];
   try{sessionStorage.removeItem('selfapp-task-mode')}catch(e){}
   open.clear();selectedRecords.clear();levelNotice=pendingImport=cur=stampId=null;
-  curTime=15;skip=cheerIndex=0;sessionId=deadlineId='';toolMode='unblock';
+  curTime=15;skip=cheerIndex=0;deadlineId='';toolMode='unblock';
   sh={k:'task',mins:5,en:'sit',m:0,e:null,wt:null,pid:''};
   for(const form of document.forms)form.reset();
   for(const panel of document.querySelectorAll('details[open]'))panel.open=false;
@@ -2752,6 +2793,9 @@ const coreValidators={
   attractions:x=>validTextEntry(x)&&validDate(x.date)&&optional(x.experiment,v=>v===''||Object.hasOwn(EXPERIMENTS,v)),
   unblockLogs:x=>validDate(x.date)&&validT(x.t)&&safeId(x.taskId)&&string(x.title)&&string(x.blocker)&&string(x.first)&&['today','five'].includes(x.action)&&[0,20].includes(x.xp),
   dumpLogs:x=>validDate(x.date)&&validT(x.t)&&string(x.text)&&boolean(x.toTask),
+  challenges:x=>string(x.name)&&validT(x.t)&&Number.isInteger(x.goal)&&x.goal>=1&&x.goal<=30&&
+    validDate(x.start)&&validDate(x.end)&&x.end>=x.start&&optional(x.archived,boolean)&&optional(x.archivedAt,validDate)&&
+    Array.isArray(x.stamps)&&x.stamps.every(s=>object(s)&&validDate(s.date)&&validT(s.t)),
   sessions:x=>validDate(x.date)&&Object.hasOwn(EXPERIMENTS,x.experiment)&&Array.isArray(x.scores)&&x.scores.length===4&&x.scores.every(validMood)&&optional(x.note,string)&&validT(x.t)
 };
 function validList(list,key,check){
@@ -2792,7 +2836,7 @@ function validBackup(data){
   if(!optional(c.habitModel,v=>v===1||v===2)||!optional(c.habitOrderUpdatedAt,validT)||!optional(c.rpg,validRpg)||!optional(c.name,string)||!optional(c.lastVisit,validDate)||!optional(c.deleted,tombstones)||
     !optional(c.nameUpdatedAt,validT)||!optional(c.sampleUpdatedAt,validT)||!optional(c.themeUpdatedAt,validT)||
     (c.font!==undefined&&!string(c.font))||!optional(c.fontUpdatedAt,validT))return false;
-  if(!CORE_LISTS.every(k=>(['attractions','sessions','unblockLogs','dumpLogs'].includes(k)&&c[k]===undefined)||
+  if(!CORE_LISTS.every(k=>(['attractions','sessions','challenges','unblockLogs','dumpLogs'].includes(k)&&c[k]===undefined)||
     validList(c[k],x=>safeId(x.id),coreValidators[k])))return false;
   return Object.entries(data.days).every(([date,d])=>validDate(date)&&object(d)&&(!d.date||d.date===date)&&
     optional(d.status,v=>STATES.some(([s])=>s===v))&&optional(d.statusUpdatedAt,validT)&&
@@ -3434,8 +3478,8 @@ function showLevelNotice(){
 }
 function rememberRpg(S){
   const r=core.rpg, cls=r.cls||'novice', previous=r.seenLevel;
-  if(S.xp>r.xpFloor||S.gear[0].count>(r.weaponBest[cls]||0)||previous==null||S.L>previous){
-    r.xpFloor=S.xp;
+  if(S.baseXP>r.xpFloor||S.gear[0].count>(r.weaponBest[cls]||0)||previous==null||S.L>previous){
+    r.xpFloor=S.baseXP;
     r.weaponBest[cls]=S.gear[0].count;
     r.seenLevel=Math.max(previous||0,S.L);
     saveCore();
@@ -3462,7 +3506,7 @@ function advanceDialog(){
 function changeClass(cls,S){
   const r=core.rpg;
   r.weaponBest[cls]=Math.max(r.weaponBest[cls]||0,S.gear[0].count);
-  r.xpFloor=Math.max(r.xpFloor,S.xp);
+  r.xpFloor=Math.max(r.xpFloor,S.baseXP);
   r.cls=cls;
 }
 Object.assign(A,{

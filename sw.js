@@ -1,4 +1,4 @@
-const CACHE = 'selfapp-v3-19';
+const CACHE = 'selfapp-v3-20';
 const COMPANIONS = ['puppy', 'bunny', 'cat', 'hamster', 'penguin', 'otter', 'fox', 'bear', 'hedgehog', 'dragon']
   .map(id => './assets/companions/comp-' + id + '.png');
 const MOOD_ICONS = ['energetic', 'calm', 'spacey', 'drained', 'overwhelmed']
